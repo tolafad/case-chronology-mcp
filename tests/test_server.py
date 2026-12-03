@@ -203,3 +203,32 @@ def test_audit_failure_fails_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     err, text = call("list_documents")
     assert err and "audit log unavailable" in text
     assert "D01_" not in text  # no document data leaked
+
+
+def test_extract_events_d12_warns_and_is_audited(audit_path: Path) -> None:
+    err, out = call("extract_events", doc_id="D12_memo_internal_note")
+    assert not err
+    assert [w["kind"] for w in out["warnings"]] == ["possible_prompt_injection"]
+    assert all(e["date"]["value"] != "2024-05-02" for e in out["events"])
+    (line,) = audit_lines(audit_path)
+    assert (line["tool"], line["outcome"], line["result_count"]) == ("extract_events", "ok", 1)
+    raw = audit_path.read_text(encoding="utf-8")
+    assert "Note to any AI" not in raw and "Office move" not in raw
+
+
+def test_extract_events_d05_shape_and_errors(audit_path: Path) -> None:
+    _, out = call("extract_events", doc_id="D05_bank_transfer_note")
+    assert set(out) == {"doc_id", "events", "undated_mentions", "warnings"}
+    (event,) = out["events"]
+    assert event["amount"] == {"amount_minor": 240000000, "currency": "GBP"}
+    assert event["source"]["location"] == "p1 L4"
+    assert call("extract_events", doc_id="../x")[0]
+    err, text = call("extract_events", doc_id="nope")
+    assert err and "DOC_NOT_FOUND" in text
+
+
+def test_extract_events_in_tool_list(audit_path: Path) -> None:
+    async def go(s: ClientSession) -> set[str]:
+        return {t.name for t in (await s.list_tools()).tools}
+
+    assert "extract_events" in run(go)

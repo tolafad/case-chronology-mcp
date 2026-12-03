@@ -15,11 +15,13 @@ _Last updated: 2026-12-03._
 - Ticket 04: list_documents, read_document, search_documents, case://index; server wiring
   (AppContext, error translation, @audited). Pushed.
 - Ticket 05: pure parsers (dates, amounts, actors) in domain/extraction/; EventDate.approximate;
-  header dates now use find_dates. Committed locally, not pushed.
+  header dates now use find_dates. Pushed.
+- Ticket 06: block splitter, injection detector, event extraction (record blocks + prose),
+  verify_quote, extract_events tool. Committed locally, not pushed.
 
 ## Next
-- Ticket 06: extract_events tool (planning/tickets/06-extract-events.md).
+- Ticket 07: matcher + build_chronology (planning/tickets/07-matcher-build-chronology.md).
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review Ticket 05 and say when to push.
+- Review Ticket 06 and say when to push.

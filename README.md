@@ -14,7 +14,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 03 | CaseStore, path security, audit logging | Done |
 | 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Done |
 | 05 | Date and actor extraction | Done |
-| 06 | `extract_events` tool | Not started |
+| 06 | `extract_events` tool | Done |
 | 07 | Matcher + `build_chronology` (conflict detection) | Not started |
 | 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Not started |
 | 09 | `person_timeline` | Not started |
@@ -38,6 +38,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | `list_documents` | `doc_type` (optional: `email`, `witness_statement`, `minutes`, `bank_note`, `registry_note`, `memo`, `document`) | `{documents: [{doc_id, title, doc_type, doc_date, date_source, pages}]}` |
 | `read_document` | `doc_id`, `page` (>=1, default 1), `page_chars` (500..8000, default 4000) | `{doc_id, page, total_pages, text}` |
 | `search_documents` | `query` (1..200 chars; every word must match, literal), `max_results` (1..50, default 10) | `{results: [{doc_id, snippet, line}], total_matches, truncated}` |
+| `extract_events` | `doc_id` | `{doc_id, events, undated_mentions, warnings}`: dated events with verbatim citations; relative dates ("last week") are listed, never resolved; text that addresses an AI system is flagged, not followed |
 
 Resource `case://index`: JSON with every document summary and the cast list.
 

@@ -40,10 +40,13 @@ class EventDate(_Model):
         return self
 
 
+ActorRole = Literal["sender", "recipient", "actor", "mentioned"]
+
+
 class Actor(_Model):
     canonical_id: str | None = None
     raw: str
-    role: Literal["sender", "recipient", "actor", "mentioned"]
+    role: ActorRole
 
 
 class Money(_Model):
@@ -116,3 +119,23 @@ class Cast(_Model):
                 if owner.setdefault(key, m.canonical_id) != m.canonical_id:
                     raise ValueError(f"alias {alias!r} belongs to more than one member")
         return self
+
+
+class UndatedMention(_Model):
+    """A relative time phrase ("last week") we deliberately did not turn into a date."""
+
+    raw: str
+    source: SourceRef
+
+
+class ExtractionWarning(_Model):
+    kind: Literal["possible_prompt_injection"]
+    location: str
+    quote: str = Field(max_length=300)
+    note: str
+
+
+class ExtractionResult(_Model):
+    events: list[Event] = Field(default_factory=list)
+    undated_mentions: list[UndatedMention] = Field(default_factory=list)
+    warnings: list[ExtractionWarning] = Field(default_factory=list)
