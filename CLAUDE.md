@@ -73,12 +73,24 @@ Tool docstrings are read by the model: write them as instructions (what, when to
 - **Actors:** rapidfuzz against `cast.yaml` aliases (threshold `CASE_NAME_MATCH_THRESHOLD`, 88).
   Unknown → `canonical_id=None`. Email From/To/Cc → sender/recipient roles (ADR-001).
 - **Money:** integer minor units + ISO currency. Never floats.
-- **Matching** (ADR-002, full detail in `docs/architecture.md`):
-  candidates = different docs, dates within `CASE_MATCH_WINDOW_DAYS` (30) or unknown. Date is NEVER
-  in the similarity score. Match = same type AND actor Jaccard >= 0.5 AND equal amounts if both present
-  AND (token_set_ratio >= 60 OR amounts matched). Weak → possible. Union-find; clusters > 4 flagged.
-  Equal dates → MERGED; compatible precision → MERGED + note; differ → CONFLICT + `conflict_fields`;
+- **Extraction units** (ADR-008): key: value record blocks (email/memo headers, bank notes, registry
+  notes) and prose paragraphs. A record's date *label* sets the event type (`Date of meeting` → MEETING,
+  `Execution/Payment/Value date` → TRANSFER, email/memo `Date` and `Received` → COMMUNICATION). Prose
+  type comes from a keyword lexicon with fixed priority. Actors and amount come from the whole block.
+  Only explicit dates create dated events; relative dates are `undated_mentions`. Identical
+  (type, date, amount) events in one document are deduplicated. Text is normalised (markdown emphasis
+  removed) before extraction; quotes and citation checks use the same normalised text.
+- **Injection detector** (ADR-004): lines that address an AI/model or give it instructions are excluded
+  from events and returned as `warnings`; the chronology lists them under "Flagged content".
+- **Matching** (ADR-002, ADR-007, detail in `docs/architecture.md`): candidates = same type, different
+  docs, both dated, within `CASE_MATCH_WINDOW_DAYS` (30). Date is NEVER in the similarity score.
+  TRANSFER: equal amount + currency → match; different amounts → never. COMMUNICATION: same sender +
+  subject similarity >= 80 → match (>= 60 possible). Other types: people overlap coefficient >= 0.5
+  required, then equal day-precision date OR paragraph token_set_ratio >= 60 → match (40–60 possible).
+  Undated events never merge. Union-find; clusters > 4 flagged.
+  Equal dates → MERGED; compatible precision → MERGED + note; differ → CONFLICT (`conflict_fields=["date"]`);
   possible → POSSIBLE_DUPLICATE; no date → UNDATED. Deterministic output (sort by sort_date, entry_id).
+- **Expected sample-case results** are in `evals/TRAPS.md`; matcher tests assert every trap.
 - CONFLICT renders as "CONFLICT – needs lawyer review" with every version and its citation.
 
 ## Security rules (confidential client data — mandatory)

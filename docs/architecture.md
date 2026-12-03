@@ -93,22 +93,43 @@ class ChronologyEntry(BaseModel):
     notes: list[str]
 ```
 
-## Extraction (deterministic)
+## Extraction (deterministic, ADR-008)
 
-Sentences containing a date expression become candidate events. Names are matched to `cast.yaml`
-aliases with rapidfuzz (threshold 88, catches "Feldt" for "Feld"). Event type comes from a keyword
-lexicon. Email From/To/Cc headers give sender and recipient roles. In free text, actor vs mentioned is
-a heuristic (grammatical subject near the verb) and is documented as such.
+Text is normalised first (markdown emphasis removed); quotes and citation checks use the normalised text.
+Each document is split into **blocks**:
 
-## Same-event matching and conflict detection
+- **Record blocks:** runs of `Label: value` lines (email and memo headers, bank payment notes, registry
+  notes). The date's label sets the event type: `Date of meeting` → MEETING; `Execution date`,
+  `Payment date`, `Value date` → TRANSFER; email/memo `Date`, `Received`, `Filed` → COMMUNICATION;
+  anything else → OTHER. The amount comes from an `Amount` line. Email From/To/Cc give sender and
+  recipient roles; an email with no `Date` produces an UNDATED communication.
+- **Prose paragraphs:** each explicit date creates a candidate event; the type comes from a keyword
+  lexicon with fixed priority (CORPORATE_CHANGE > MEETING > TRANSFER > AGREEMENT > COMMUNICATION > OTHER).
+  Actors and amount come from the whole paragraph. Events in an email body also carry the email's
+  sender and recipients as context actors.
 
-1. **Normalise:** canonical actor ids, event type, amount in minor units.
-2. **Candidate pairs:** different documents, dates within `CASE_MATCH_WINDOW_DAYS` (30), or either date
-   unknown. The date is never part of the similarity score: a conflict *is* one event with two dates.
-3. **Score:** same event type (gate); actor Jaccard >= 0.5; equal amounts when both present; description
-   `token_set_ratio` >= 60 or matched amount. Type + actors pass with weak other evidence = possible match.
-4. **Cluster:** union-find; clusters over 4 events flagged, not trusted.
-5. **Classify:**
+Names are matched to `cast.yaml` (aliases, "Mr/Ms <surname>", rapidfuzz >= 88 so "Feldt" → Feld).
+Relative dates ("last week", "this morning") are not resolved; they are reported as `undated_mentions`.
+Identical (type, date, amount) events within one document are deduplicated. Lines that address an AI
+system are excluded and reported as warnings (ADR-004). Actor vs mentioned in prose is a heuristic.
+
+## Same-event matching and conflict detection (ADR-002, ADR-007)
+
+1. **Candidate pairs:** same event type, different documents, both dated, within
+   `CASE_MATCH_WINDOW_DAYS` (30). The date is never part of the similarity score: a conflict *is* one
+   event with two dates. Undated events never merge; on strong evidence they are cross-referenced.
+2. **Evidence by type:**
+
+| Type | Match | Possible | Never |
+|---|---|---|---|
+| TRANSFER | same amount and currency | amount missing on one side, people/org overlap >= 0.5 | different amounts |
+| COMMUNICATION | same sender, subject/description `token_sort_ratio` >= 80 | same sender, >= 60 | different senders |
+| MEETING, AGREEMENT, CORPORATE_CHANGE, OTHER | people overlap >= 0.5 and (same day-precision date or paragraph `token_set_ratio` >= 60) | people overlap >= 0.5, ratio 40–60 | people overlap < 0.5 |
+
+   People overlap uses the overlap coefficient |A∩B| / min(|A|,|B|), because one source often names
+   fewer parties than another. Organisations count only when neither side names a person.
+3. **Cluster:** union-find; clusters over 4 events flagged, not trusted.
+4. **Classify:**
 
 | Situation | Status |
 |---|---|

@@ -29,7 +29,11 @@ can reach a witness bundle and cost credibility at trial.
 - When uncertain, flag for review (`CONFLICT` or `POSSIBLE_DUPLICATE`) rather than decide silently.
 
 ## Consequences
-- Recurring equal payments inside the window produce known false alarms. The sample case includes one
-  (D09/D10) and the evaluation reports the false-conflict count.
-- Amount matching stops differently sized payments (GBP 50k vs GBP 2.4m) from colliding.
+- Recurring equal payments inside the window produce false alarms. In the sample case the retainers
+  (D09 1 March, D10 1 April) are 31 days apart, just outside the 30-day window, so they stay separate.
+  The evaluation includes a window-sensitivity run (30 vs 45 days) that shows the false alarm appearing
+  at 45 days, which demonstrates the trade-off with real output.
+- Amount matching stops differently sized payments (GBP 50k vs GBP 2.4m) from colliding (ADR-007).
+- *Amended 2026-12-03:* the original scoring rule (actor Jaccard + description) is replaced by
+  type-specific evidence in ADR-007. The window and fail-toward-review principle are unchanged.
 - The trade-off is stated in the README with eval numbers.
