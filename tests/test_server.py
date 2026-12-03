@@ -353,3 +353,80 @@ def test_person_timeline_is_listed_with_constraints(audit_path: Path) -> None:
         "what did X know" in tool.description.lower()
         or "what did x know" in tool.description.lower()
     )
+
+
+def write_enabled(audit_path: Path, out: Path) -> None:
+    from datetime import UTC, datetime
+
+    out.mkdir(exist_ok=True)
+    server.configure(
+        Settings(root=CASE, audit_log=audit_path, allow_write=True, output_dir=out),
+        clock=lambda: datetime(2026, 12, 3, 9, 30, 15, tzinfo=UTC),
+    )
+
+
+def test_export_is_disabled_by_default_and_writes_nothing(audit_path: Path) -> None:
+    err, text = call("export_chronology_docx", matter_name="Brightwater v Feld")
+    assert err and "WRITE_DISABLED" in text
+    assert {p.name for p in audit_path.parent.iterdir()} == {"audit.jsonl"}  # only the audit line
+    (line,) = audit_lines(audit_path)
+    assert (line["tool"], line["outcome"], line["error_code"]) == (
+        "export_chronology_docx", "error", "WRITE_DISABLED"
+    )  # fmt: skip
+
+
+def test_export_writes_one_docx_inside_the_output_dir(audit_path: Path, tmp_path: Path) -> None:
+    out = tmp_path / "exports"
+    write_enabled(audit_path, out)
+    err, res = call("export_chronology_docx", matter_name="Brightwater v Feld")
+    assert not err
+    path = Path(res["path"])
+    assert path.parent == out.resolve() and path.suffix == ".docx" and path.is_file()
+    assert path.name == "brightwater-v-feld-chronology-20261203-093015.docx"
+    assert (res["entries"], res["conflicts"]) == (14, 2)
+    assert [p.name for p in out.iterdir()] == [path.name]
+    (line,) = audit_lines(audit_path)
+    assert line["args"] == {"matter_name": "Brightwater v Feld", "doc_ids": None}
+    assert line["result_count"] is None and line["outcome"] == "ok"
+    raw = audit_path.read_text(encoding="utf-8")
+    assert "Execution date" not in raw and "Note to any AI" not in raw  # no document text
+
+
+def test_export_subset_and_hostile_names(audit_path: Path, tmp_path: Path) -> None:
+    out = tmp_path / "exports"
+    write_enabled(audit_path, out)
+    ids = ["D05_bank_transfer_note", "D06_witness_statement_carver"]
+    err, res = call("export_chronology_docx", matter_name="../../evil", doc_ids=ids)
+    assert not err and res["conflicts"] == 1
+    assert Path(res["path"]).parent == out.resolve()
+    assert Path(res["path"]).name.startswith("evil-chronology-")
+    assert not (tmp_path / "evil-chronology-20261203-093015.docx").exists()
+
+
+@pytest.mark.parametrize(
+    ("args", "fragment"),
+    [
+        ({"matter_name": ""}, ""),
+        ({"matter_name": "x" * 121}, ""),
+        ({"matter_name": "ok", "doc_ids": ["../x"]}, ""),
+        ({"matter_name": "ok", "doc_ids": ["nope"]}, "DOC_NOT_FOUND"),
+    ],
+)
+def test_export_bad_input_writes_nothing(
+    audit_path: Path, tmp_path: Path, args: dict[str, Any], fragment: str
+) -> None:
+    out = tmp_path / "exports"
+    write_enabled(audit_path, out)
+    err, text = call("export_chronology_docx", **args)
+    assert err and fragment in text and str(tmp_path) not in text
+    assert list(out.iterdir()) == []
+
+
+def test_export_tool_is_listed_with_constraints(audit_path: Path) -> None:
+    async def go(s: ClientSession) -> Any:
+        return {t.name: t for t in (await s.list_tools()).tools}
+
+    tool = run(go)["export_chronology_docx"]
+    name = tool.inputSchema["properties"]["matter_name"]
+    assert (name["minLength"], name["maxLength"]) == (1, 120)
+    assert "WRITE_DISABLED" in tool.description

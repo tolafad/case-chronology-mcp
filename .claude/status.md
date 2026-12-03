@@ -27,14 +27,20 @@ _Last updated: 2026-12-03._
   evidence/ticket-08-claude-desktop-*.png (cropped) and the with-skill PDF; README section added;
   SKILL.md observations rule tightened. Pushed.
 - Ticket 09: person_timeline (resolve_person, person_timeline, render_person_markdown, tool,
-  evidence/example-person-feld.md). Committed locally; not pushed.
+  evidence/example-person-feld.md). Pushed.
+- Ticket 10: export_chronology_docx (infra/export_docx.py, config validation: output_dir exists and
+  is outside root, tool, scripts/generate_example_docx.py, evidence/example-chronology.docx).
+  Committed locally; not pushed.
 
 ## Next
-- Ticket 10: export_chronology_docx (planning/tickets/10-*.md). Not started; start only when asked.
+- Ticket 11: evals (planning/tickets/11-evals.md). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review Ticket 09, then say "push".
+- Review Ticket 10, then say "push".
+- Open evidence/example-chronology.docx in Word, screenshot page 2 as evidence/example-docx-page2.png
+  (check the red conflict rows, the repeated header row and the Page X of Y footer), then tell me so
+  the README can link it.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Parked for Ticket 11 (evals)

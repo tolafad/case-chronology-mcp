@@ -35,7 +35,8 @@ folder of case documents (use `sample_case/` to try it).
 
 Optional settings (all `CASE_*`, see the README): `CASE_DATE_ORDER` (`DMY` or `MDY`),
 `CASE_MATCH_WINDOW_DAYS`, `CASE_LOG_LEVEL`. Write access stays off unless you set
-`CASE_ALLOW_WRITE=true` and `CASE_OUTPUT_DIR`.
+`CASE_ALLOW_WRITE=true` and `CASE_OUTPUT_DIR` (an existing folder **outside** `CASE_ROOT`; the server
+refuses to start otherwise). Only then does `export_chronology_docx` write a Word file there.
 
 ## Claude Code
 

@@ -2,12 +2,11 @@
 
 import re
 
-from case_chronology.domain.chronology.formatting import fmt_event_date
+from case_chronology.domain.chronology.formatting import date_label, short_ids, unique
 from case_chronology.domain.models import (
     Chronology,
     ChronologyEntry,
     Event,
-    EventDate,
     PersonEntry,
     PersonTimeline,
 )
@@ -29,36 +28,17 @@ def _cell(text: str) -> str:
     return escaped.replace("|", "\\|")
 
 
-def _date_label(d: EventDate) -> str:
-    label = fmt_event_date(d)
-    if d.approximate:
-        label = f"≈ {label}"
-    if d.ambiguous:
-        label += " ⚠"
-    return label
-
-
-def _short_ids(doc_ids: set[str]) -> dict[str, str]:
-    """'D05_bank_note' -> 'D05' when that prefix is unique, else the full id."""
-    prefixes = [d.split("_")[0] for d in doc_ids]
-    return {d: (d.split("_")[0] if prefixes.count(d.split("_")[0]) == 1 else d) for d in doc_ids}
-
-
-def _unique(items: list[str]) -> list[str]:
-    return list(dict.fromkeys(items))
-
-
 def _people(entry: ChronologyEntry, names: dict[str, str]) -> str:
     found = [
         names.get(a.canonical_id, a.raw) if a.canonical_id else a.raw
         for v in entry.versions
         for a in v.actors
     ]
-    return ", ".join(_unique(found))
+    return ", ".join(unique(found))
 
 
 def _event_text(entry: ChronologyEntry) -> str:
-    return "; ".join(_unique([v.description for v in entry.versions]))
+    return "; ".join(unique([v.description for v in entry.versions]))
 
 
 def render_markdown(
@@ -73,7 +53,7 @@ def render_markdown(
         | {f.doc_id for f in chron.flagged}
         | {m.source.doc_id for m in chron.undated_mentions}
     )
-    short = _short_ids(doc_ids)
+    short = short_ids(doc_ids)
 
     def cite(event: Event) -> str:
         return f"[{short[event.source.doc_id]} {event.source.location}]"
@@ -99,7 +79,7 @@ def render_markdown(
         "|---|---|---|---|---|",
     ]
     for e in dated:
-        dates = " vs ".join(_unique([_date_label(v.date) for v in e.versions]))
+        dates = " vs ".join(unique([date_label(v.date) for v in e.versions]))
         sources = " ".join(cite(v) for v in e.versions)
         out.append(
             f"| {_cell(dates)} | {_cell(event_cell(e))} `#{e.entry_id}` | "
@@ -117,7 +97,7 @@ def render_markdown(
     conflicts = [e for e in chron.entries if e.status == "CONFLICT"]
     out += ["", "## Conflicts needing review", ""]
     for e in conflicts:
-        title = " vs ".join(_unique([_date_label(v.date) for v in e.versions]))
+        title = " vs ".join(unique([date_label(v.date) for v in e.versions]))
         out += [
             f"### {title} — {event_cell(e)} `#{e.entry_id}`",
             "",
@@ -126,7 +106,7 @@ def render_markdown(
         ]
         for v in e.versions:
             out.append(
-                f"- **{_date_label(v.date)}** — {cite(v)} “{_cell(v.source.quote)}” "
+                f"- **{date_label(v.date)}** — {cite(v)} “{_cell(v.source.quote)}” "
                 f"(date as written: “{_cell(v.date.raw)}”)"
             )
         out.append("")
@@ -180,7 +160,7 @@ def _role_cell(row: PersonEntry) -> str:
 def render_person_markdown(timeline: PersonTimeline) -> str:
     """Markdown for one person's timeline. Pure: no clock, so the output is reproducible."""
     entries = [row.entry for row in timeline.entries]
-    short = _short_ids({v.source.doc_id for e in entries for v in e.versions})
+    short = short_ids({v.source.doc_id for e in entries for v in e.versions})
 
     def cite(event: Event) -> str:
         return f"[{short[event.source.doc_id]} {event.source.location}]"
@@ -202,7 +182,7 @@ def render_person_markdown(timeline: PersonTimeline) -> str:
     ]
     for row in timeline.entries:
         e = row.entry
-        dates = " vs ".join(_unique([_date_label(v.date) for v in e.versions]))
+        dates = " vs ".join(unique([date_label(v.date) for v in e.versions]))
         sources = " ".join(cite(v) for v in e.versions)
         out.append(
             f"| {_cell(dates)} | {_cell(_event_text(e))} `#{e.entry_id}` | "
@@ -217,7 +197,7 @@ def render_person_markdown(timeline: PersonTimeline) -> str:
         out += [f"### {_cell(_event_text(e))} `#{e.entry_id}`", "", f"**{CONFLICT_LABEL}**", ""]
         for v in e.versions:
             out.append(
-                f"- **{_date_label(v.date)}** — {cite(v)} “{_cell(v.source.quote)}” "
+                f"- **{date_label(v.date)}** — {cite(v)} “{_cell(v.source.quote)}” "
                 f"(date as written: “{_cell(v.date.raw)}”)"
             )
         out.append("")

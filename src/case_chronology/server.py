@@ -25,13 +25,14 @@ from case_chronology.domain.chronology.render_md import render_markdown, render_
 from case_chronology.domain.documents import DOC_TYPES, summarise
 from case_chronology.domain.errors import CaseError
 from case_chronology.domain.extraction.events import extract
-from case_chronology.domain.models import Cast, DocumentSummary
+from case_chronology.domain.models import Cast, DocId, DocumentSummary
 from case_chronology.domain.ports import DocumentSource
 from case_chronology.domain.prompts import draft_chronology_prompt
 from case_chronology.domain.search import search
 from case_chronology.domain.text import join_pages, paginate
 from case_chronology.infra.audit import AuditLog, audited, utc_now
 from case_chronology.infra.cast_loader import load_cast
+from case_chronology.infra.export_docx import export
 from case_chronology.infra.logging_setup import configure_logging
 from case_chronology.infra.store import LocalDocumentSource
 
@@ -275,6 +276,47 @@ def person_timeline(
         "entries": [row.model_dump(mode="json") for row in timeline.entries],
         "counts": timeline.counts,
         "markdown": render_person_markdown(timeline),
+    }
+
+
+@mcp.tool()
+@_guarded("export_chronology_docx")
+def export_chronology_docx(
+    matter_name: Annotated[
+        str, Field(min_length=1, max_length=120, description="Matter name for the title page.")
+    ],
+    doc_ids: Annotated[
+        list[DocId] | None,
+        Field(max_length=200, description="Documents to include; omit for the whole case."),
+    ] = None,
+) -> dict[str, Any]:
+    """Write the chronology to a Word (.docx) file for lawyers and return its path.
+
+    Use this only when the user asks for a Word document. It is the only tool that writes a
+    file, and it works only when the server operator has enabled writing (otherwise it returns
+    WRITE_DISABLED and writes nothing). The file goes to the operator's output folder under a
+    generated name; you cannot choose the location. Returns {path, entries, conflicts}. The file
+    shows conflicts with every version and says it is a draft for lawyer review.
+    """
+    ctx = _ctx()
+    out_dir = ctx.settings.output_dir
+    if not ctx.settings.allow_write or out_dir is None:
+        raise CaseError("WRITE_DISABLED", "Writing is disabled on this server.")
+    ids = sorted(set(doc_ids)) if doc_ids is not None else ctx.source.list_ids()
+    docs = [ctx.source.get(i) for i in ids]
+    chron = build_case_chronology(
+        docs,
+        ctx.cast,
+        ctx.settings.date_order,
+        ctx.settings.name_match_threshold,
+        ctx.settings.match_window_days,
+    )
+    names = {m.canonical_id: m.name for m in ctx.cast.members}
+    path = export(chron, matter_name, out_dir, ctx.clock(), names=names, document_count=len(docs))
+    return {
+        "path": str(path),
+        "entries": chron.stats["entries"],
+        "conflicts": chron.stats["conflicts"],
     }
 
 

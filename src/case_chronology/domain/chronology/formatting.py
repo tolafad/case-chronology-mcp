@@ -29,3 +29,23 @@ def alternate_reading(d: EventDate) -> date | None:
         return date(d.value.year, d.value.day, d.value.month)
     except ValueError:
         return None
+
+
+def date_label(d: EventDate) -> str:
+    """Display form with flags: ≈ for approximate, ⚠ for an ambiguous numeric date."""
+    label = fmt_event_date(d)
+    if d.approximate:
+        label = f"≈ {label}"
+    if d.ambiguous:
+        label += " ⚠"
+    return label
+
+
+def short_ids(doc_ids: set[str]) -> dict[str, str]:
+    """'D05_bank_note' -> 'D05' when that prefix is unique, else the full id."""
+    prefixes = [d.split("_")[0] for d in doc_ids]
+    return {d: (d.split("_")[0] if prefixes.count(d.split("_")[0]) == 1 else d) for d in doc_ids}
+
+
+def unique(items: list[str]) -> list[str]:
+    return list(dict.fromkeys(items))

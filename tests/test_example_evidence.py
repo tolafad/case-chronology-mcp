@@ -30,3 +30,19 @@ def test_readme_person_timeline_rows_match_the_evidence() -> None:
     rows = [r for r in excerpt.splitlines() if r.startswith("| ") and "Payment" in r]
     assert len(rows) == 2
     assert all(row in evidence for row in rows)
+
+
+def test_committed_docx_evidence_is_current(tmp_path: Path) -> None:
+    import zipfile
+
+    from generate_example_docx import main as make_docx
+
+    assert make_docx(["--out", str(tmp_path)]) == 0
+    fresh, committed = (
+        tmp_path / "example-chronology.docx",
+        ROOT / "evidence" / "example-chronology.docx",
+    )
+    # The zip container stores file times, so compare the document parts, not the raw bytes.
+    for part in ("word/document.xml", "word/footer1.xml", "docProps/core.xml"):
+        with zipfile.ZipFile(fresh) as a, zipfile.ZipFile(committed) as b:
+            assert a.read(part) == b.read(part), f"{part} is stale: run generate_example_docx.py"

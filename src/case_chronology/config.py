@@ -32,6 +32,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _write_needs_output_dir(self) -> Self:
-        if self.allow_write and self.output_dir is None:
+        if not self.allow_write:
+            return self
+        if self.output_dir is None:
             raise ValueError("output_dir is required when allow_write is true")
+        # Messages never echo paths: they can reach the client.
+        if not self.output_dir.is_dir():
+            raise ValueError("output_dir must be an existing directory")
+        if self.output_dir.resolve().is_relative_to(self.root):  # root is already resolved
+            raise ValueError(
+                "output_dir must not be inside root (keep exports out of the evidence)"
+            )
         return self

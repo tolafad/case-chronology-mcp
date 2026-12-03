@@ -50,12 +50,53 @@ def test_root_that_is_a_file_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 
 
 def test_allow_write_requires_output_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("CASE_ROOT", str(tmp_path))
+    case, out = tmp_path / "case", tmp_path / "out"
+    case.mkdir()
+    out.mkdir()
+    monkeypatch.setenv("CASE_ROOT", str(case))
     monkeypatch.setenv("CASE_ALLOW_WRITE", "true")
     with pytest.raises(ValidationError):
         Settings()  # type: ignore[call-arg]
-    monkeypatch.setenv("CASE_OUTPUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("CASE_OUTPUT_DIR", str(out))
     assert Settings().allow_write is True  # type: ignore[call-arg]
+
+
+def test_output_dir_must_exist_and_be_a_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    case = tmp_path / "case"
+    case.mkdir()
+    monkeypatch.setenv("CASE_ROOT", str(case))
+    monkeypatch.setenv("CASE_ALLOW_WRITE", "true")
+    monkeypatch.setenv("CASE_OUTPUT_DIR", str(tmp_path / "missing"))
+    with pytest.raises(ValidationError, match="existing directory") as exc:
+        Settings()  # type: ignore[call-arg]
+    assert str(tmp_path) not in str(exc.value)  # paths are never echoed
+    (tmp_path / "file").write_text("x")
+    monkeypatch.setenv("CASE_OUTPUT_DIR", str(tmp_path / "file"))
+    with pytest.raises(ValidationError, match="existing directory"):
+        Settings()  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize("where", ["root", "root/exports", "root/../root/exports"])
+def test_output_dir_inside_root_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, where: str
+) -> None:
+    root = tmp_path / "root"
+    (root / "exports").mkdir(parents=True)
+    monkeypatch.setenv("CASE_ROOT", str(root))
+    monkeypatch.setenv("CASE_ALLOW_WRITE", "true")
+    monkeypatch.setenv("CASE_OUTPUT_DIR", str(tmp_path / where))
+    with pytest.raises(ValidationError, match="must not be inside root"):
+        Settings()  # type: ignore[call-arg]
+
+
+def test_output_dir_is_not_checked_while_writing_is_off(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CASE_ROOT", str(tmp_path))
+    monkeypatch.setenv("CASE_OUTPUT_DIR", str(tmp_path / "anywhere"))
+    assert Settings().allow_write is False  # type: ignore[call-arg]
 
 
 @pytest.mark.parametrize(
