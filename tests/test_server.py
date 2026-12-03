@@ -315,3 +315,41 @@ def test_draft_chronology_rejects_long_or_empty_matter_name(audit_path: Path) ->
     assert accepted("x" * 120)
     assert not accepted("x" * 121)
     assert not accepted("")
+
+
+def test_person_timeline_for_feld(audit_path: Path) -> None:
+    err, out = call("person_timeline", person="Mr Feld")
+    assert not err
+    assert out["person"] == {"canonical_id": "marcus_feld", "name": "Marcus Feld"}
+    assert "who knew what, when" in out["markdown"]
+    assert set(out["counts"]) == {"entries", "knew", "acted"}
+    assert out["counts"]["entries"] == len(out["entries"]) == 10
+    assert {"roles", "role", "knew", "acted", "entry"} <= set(out["entries"][0])
+    (line,) = audit_lines(audit_path)
+    assert (line["tool"], line["outcome"], line["result_count"]) == ("person_timeline", "ok", 10)
+    assert line["args"] == {"person": "Mr Feld"}
+    raw = audit_path.read_text(encoding="utf-8")
+    assert "Execution date" not in raw and "Helen Carver" not in raw  # no names but the argument
+
+
+@pytest.mark.parametrize(
+    ("person", "fragment"),
+    [("Kestrel", "organisation"), ("John Smith", "No person matching"), ("x" * 101, "")],
+)
+def test_person_timeline_errors(audit_path: Path, person: str, fragment: str) -> None:
+    err, text = call("person_timeline", person=person)
+    assert err and fragment in text
+    assert str(CASE) not in text
+
+
+def test_person_timeline_is_listed_with_constraints(audit_path: Path) -> None:
+    async def go(s: ClientSession) -> Any:
+        return {t.name: t for t in (await s.list_tools()).tools}
+
+    tool = run(go)["person_timeline"]
+    schema = tool.inputSchema["properties"]["person"]
+    assert (schema["minLength"], schema["maxLength"]) == (1, 100)
+    assert (
+        "what did X know" in tool.description.lower()
+        or "what did x know" in tool.description.lower()
+    )

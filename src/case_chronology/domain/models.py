@@ -150,6 +150,22 @@ class FlaggedItem(_Model):
     note: str
 
 
+class PersonEntry(_Model):
+    """One chronology entry seen from one person's point of view."""
+
+    entry: ChronologyEntry
+    roles: list[ActorRole] = Field(min_length=1)  # across every version, strongest first
+    role: ActorRole  # summary role: sender > actor > recipient > mentioned
+    knew: bool  # recipient/sender of a communication, or present at a meeting
+    acted: bool  # sender or actor
+
+
+class PersonTimeline(_Model):
+    person: CastMember
+    entries: list[PersonEntry]
+    counts: dict[str, int] = Field(default_factory=dict)
+
+
 class Chronology(_Model):
     entries: list[ChronologyEntry]
     flagged: list[FlaggedItem] = Field(default_factory=list)

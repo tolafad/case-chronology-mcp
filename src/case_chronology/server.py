@@ -18,8 +18,10 @@ from pydantic import Field
 
 from case_chronology.config import Settings
 from case_chronology.domain.chronology.builder import build_case_chronology
+from case_chronology.domain.chronology.person import person_timeline as build_person_timeline
+from case_chronology.domain.chronology.person import resolve_person
 from case_chronology.domain.chronology.render_csv import render_csv
-from case_chronology.domain.chronology.render_md import render_markdown
+from case_chronology.domain.chronology.render_md import render_markdown, render_person_markdown
 from case_chronology.domain.documents import DOC_TYPES, summarise
 from case_chronology.domain.errors import CaseError
 from case_chronology.domain.extraction.events import extract
@@ -236,6 +238,44 @@ def build_chronology(
     if format in ("csv", "both"):
         result["csv"] = render_csv(chron, names)
     return result
+
+
+@mcp.tool()
+@_guarded("person_timeline")
+def person_timeline(
+    person: Annotated[
+        str,
+        Field(min_length=1, max_length=100, description="Name or alias of a person in the case."),
+    ],
+) -> dict[str, Any]:
+    """Show every chronology entry involving one person, with their role in each (who knew what).
+
+    Use this for "what did X know", "when did X learn" and "what did X send or receive"
+    questions. Returns {person: {canonical_id, name}, entries, counts: {entries, knew, acted},
+    markdown}. Each entry has the person's roles (sender, actor, recipient or mentioned), `knew`
+    (sender or recipient of a communication, or present at a meeting) and `acted`. Roles come from
+    document headers (email From/To/Cc) or from where the name sits in the text, so actor versus
+    mentioned is a heuristic: `knew` shows access, not proof the person read it. Entries where
+    sources disagree stay as CONFLICT with every version: report them as they are and never choose
+    between versions. Organisations are not people. The person must match the case's cast list.
+    """
+    ctx = _ctx()
+    member = resolve_person(person, ctx.cast, ctx.settings.name_match_threshold)
+    docs = [ctx.source.get(i) for i in ctx.source.list_ids()]
+    chron = build_case_chronology(
+        docs,
+        ctx.cast,
+        ctx.settings.date_order,
+        ctx.settings.name_match_threshold,
+        ctx.settings.match_window_days,
+    )
+    timeline = build_person_timeline(chron, member)
+    return {
+        "person": {"canonical_id": member.canonical_id, "name": member.name},
+        "entries": [row.model_dump(mode="json") for row in timeline.entries],
+        "counts": timeline.counts,
+        "markdown": render_person_markdown(timeline),
+    }
 
 
 @mcp.resource("case://index", mime_type="application/json")

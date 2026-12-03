@@ -1,4 +1,4 @@
-"""Write evidence/example-chronology.md and .csv for the sample case (reproducible).
+"""Write evidence/example-chronology.{md,csv} and example-person-feld.md (reproducible).
 
 Run: uv run python scripts/generate_example_chronology.py [--generated-at "2026-12-03 00:00 UTC"]
 The timestamp is an argument (not the clock) so the committed evidence never changes by itself.
@@ -11,8 +11,9 @@ from pathlib import Path
 
 from case_chronology.config import Settings
 from case_chronology.domain.chronology.builder import build_case_chronology
+from case_chronology.domain.chronology.person import person_timeline, resolve_person
 from case_chronology.domain.chronology.render_csv import render_csv
-from case_chronology.domain.chronology.render_md import render_markdown
+from case_chronology.domain.chronology.render_md import render_markdown, render_person_markdown
 from case_chronology.infra.cast_loader import load_cast
 from case_chronology.infra.store import LocalDocumentSource
 
@@ -41,6 +42,12 @@ def main(argv: list[str] | None = None) -> int:
     (args.out / "example-chronology.md").write_text(md, encoding="utf-8", newline="\n")
     (args.out / "example-chronology.csv").write_text(
         render_csv(chron, names), encoding="utf-8", newline=""
+    )
+    feld = person_timeline(
+        chron, resolve_person("Marcus Feld", cast, settings.name_match_threshold)
+    )
+    (args.out / "example-person-feld.md").write_text(
+        render_person_markdown(feld), encoding="utf-8", newline="\n"
     )
     sys.stderr.write(f"wrote {args.out} stats={chron.stats}\n")
     return 0

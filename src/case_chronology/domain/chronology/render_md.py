@@ -3,7 +3,14 @@
 import re
 
 from case_chronology.domain.chronology.formatting import fmt_event_date
-from case_chronology.domain.models import Chronology, ChronologyEntry, Event, EventDate
+from case_chronology.domain.models import (
+    Chronology,
+    ChronologyEntry,
+    Event,
+    EventDate,
+    PersonEntry,
+    PersonTimeline,
+)
 
 CONFLICT_LABEL = "CONFLICT – needs lawyer review"
 _STATUS_LABELS = {
@@ -50,6 +57,10 @@ def _people(entry: ChronologyEntry, names: dict[str, str]) -> str:
     return ", ".join(_unique(found))
 
 
+def _event_text(entry: ChronologyEntry) -> str:
+    return "; ".join(_unique([v.description for v in entry.versions]))
+
+
 def render_markdown(
     chron: Chronology,
     names: dict[str, str],
@@ -72,8 +83,7 @@ def render_markdown(
             text = text.replace(full, short[full])
         return text
 
-    def event_cell(entry: ChronologyEntry) -> str:
-        return "; ".join(_unique([v.description for v in entry.versions]))
+    event_cell = _event_text
 
     dated = [e for e in chron.entries if e.status != "UNDATED"]
     undated = [e for e in chron.entries if e.status == "UNDATED"]
@@ -159,4 +169,62 @@ def render_markdown(
     out += [f"- {short[d]}: `{d}`" for d in sorted(doc_ids)]
     if not doc_ids:
         out.append("None.")
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) + "\n"
+
+
+def _role_cell(row: PersonEntry) -> str:
+    others = [r for r in row.roles if r != row.role]
+    return row.role + (f" (also {', '.join(others)})" if others else "")
+
+
+def render_person_markdown(timeline: PersonTimeline) -> str:
+    """Markdown for one person's timeline. Pure: no clock, so the output is reproducible."""
+    entries = [row.entry for row in timeline.entries]
+    short = _short_ids({v.source.doc_id for e in entries for v in e.versions})
+
+    def cite(event: Event) -> str:
+        return f"[{short[event.source.doc_id]} {event.source.location}]"
+
+    counts = timeline.counts
+    out = [
+        f"# {_cell(timeline.person.name)} — who knew what, when (draft for lawyer review)",
+        "",
+        f"{counts['entries']} entries · knew: {counts['knew']} · acted: {counts['acted']}",
+        "",
+        "Roles: sender and recipient come from email/memo headers; actor and mentioned are a "
+        "heuristic from where the name sits in the text. *knew* = sender or recipient of a "
+        "communication, or present at a meeting; it is not proof the person read or understood "
+        "it. Where sources disagree, every version is shown and nothing is chosen for you. "
+        "≈ = approximate date · ⚠ = date format ambiguous.",
+        "",
+        "| Date | Event | Role | Sources | Status |",
+        "|---|---|---|---|---|",
+    ]
+    for row in timeline.entries:
+        e = row.entry
+        dates = " vs ".join(_unique([_date_label(v.date) for v in e.versions]))
+        sources = " ".join(cite(v) for v in e.versions)
+        out.append(
+            f"| {_cell(dates)} | {_cell(_event_text(e))} `#{e.entry_id}` | "
+            f"{_cell(_role_cell(row))} | {_cell(sources)} | {_STATUS_LABELS[e.status]} |"
+        )
+    if not timeline.entries:
+        out.append("| — | No entries for this person | | | |")
+
+    conflicts = [e for e in entries if e.status == "CONFLICT"]
+    out += ["", "## Conflicts needing review", ""]
+    for e in conflicts:
+        out += [f"### {_cell(_event_text(e))} `#{e.entry_id}`", "", f"**{CONFLICT_LABEL}**", ""]
+        for v in e.versions:
+            out.append(
+                f"- **{_date_label(v.date)}** — {cite(v)} “{_cell(v.source.quote)}” "
+                f"(date as written: “{_cell(v.date.raw)}”)"
+            )
+        out.append("")
+    if not conflicts:
+        out += ["None.", ""]
+
+    ids = sorted({v.source.doc_id for e in entries for v in e.versions})
+    out += ["## Source key", ""]
+    out += [f"- {short[d]}: `{d}`" for d in ids] or ["None."]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)) + "\n"

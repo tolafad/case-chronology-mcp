@@ -22,18 +22,19 @@ _Last updated: 2026-12-03._
   markdown + CSV renderers, build_chronology tool, evidence/example-chronology.{md,csv}.
   Sample case yields exactly 2 conflicts (T2, T8). Pushed.
 - Ticket 08: draft_chronology prompt, skills/case-chronology/SKILL.md, docs/setup-claude.md,
-  .mcp.json.example. Must tier code-complete. Committed locally (21d9447); not pushed yet.
+  .mcp.json.example. Must tier code-complete. Pushed.
 - Ticket 08 Desktop review done (2026-12-03): server-only vs server+skill runs compared; evidence in
   evidence/ticket-08-claude-desktop-*.png (cropped) and the with-skill PDF; README section added;
-  SKILL.md observations rule tightened. Docs changes are uncommitted until Tola has reviewed them.
+  SKILL.md observations rule tightened. Pushed.
+- Ticket 09: person_timeline (resolve_person, person_timeline, render_person_markdown, tool,
+  evidence/example-person-feld.md). Committed locally; not pushed.
 
 ## Next
-- Ticket 09: person_timeline (planning/tickets/09-person-timeline.md).
+- Ticket 10: export_chronology_docx (planning/tickets/10-*.md). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review the uncommitted Ticket 08 docs changes (README section, SKILL.md, .gitignore, evidence files),
-  then say "commit" and later "push" (Ticket 08 commit 21d9447 plus the docs commit).
+- Review Ticket 09, then say "push".
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Parked for Ticket 11 (evals)
