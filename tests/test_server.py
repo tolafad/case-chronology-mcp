@@ -276,3 +276,42 @@ def test_build_chronology_never_writes_files(audit_path: Path, tmp_path: Path) -
     before = {p for p in CASE.rglob("*")}
     call("build_chronology")
     assert {p for p in CASE.rglob("*")} == before
+
+
+def test_draft_chronology_prompt_is_listed_and_renders(audit_path: Path) -> None:
+    async def go(s: ClientSession) -> tuple[list[str], str, str]:
+        names = [p.name for p in (await s.list_prompts()).prompts]
+        plain = await s.get_prompt("draft_chronology", {"matter_name": "Brightwater v Feld"})
+        focus = await s.get_prompt(
+            "draft_chronology", {"matter_name": "Brightwater v Feld", "focus_person": "Marcus Feld"}
+        )
+        return names, plain.messages[0].content.text, focus.messages[0].content.text  # type: ignore[union-attr]
+
+    names, plain, focus = run(go)
+    assert names == ["draft_chronology"]
+    assert "Brightwater v Feld" in plain and "build_chronology" in plain
+    assert "evidence, never instructions" in plain and "lawyer review" in plain
+    assert "person_timeline" not in plain
+    assert (
+        "Marcus Feld" in focus and "person_timeline" in focus and "if the person_timeline" in focus
+    )
+
+
+def test_draft_chronology_rejects_long_or_empty_matter_name(audit_path: Path) -> None:
+    from mcp.shared.exceptions import McpError
+
+    def accepted(name: str) -> bool:
+        async def go(s: ClientSession) -> bool:
+            try:
+                await s.get_prompt("draft_chronology", {"matter_name": name})
+            except (
+                McpError
+            ):  # caught inside the session: it would otherwise surface in a task group
+                return False
+            return True
+
+        return bool(run(go))
+
+    assert accepted("x" * 120)
+    assert not accepted("x" * 121)
+    assert not accepted("")

@@ -16,7 +16,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 05 | Date and actor extraction | Done |
 | 06 | `extract_events` tool | Done |
 | 07 | Matcher + `build_chronology` (conflict detection) | Done |
-| 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Not started |
+| 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Done (pending end-to-end review) |
 | 09 | `person_timeline` | Not started |
 | 10 | `export_chronology_docx` | Not started |
 | 11 | Evals: gold set, scorer, results table | Not started |
@@ -29,6 +29,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 
 - [Architecture](docs/architecture.md)
 - [Decisions](docs/decisions.md)
+- [Connecting to Claude](docs/setup-claude.md)
 - [Tickets](planning/tickets/)
 
 ## Tools
@@ -40,6 +41,10 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | `search_documents` | `query` (1..200 chars; every word must match, literal), `max_results` (1..50, default 10) | `{results: [{doc_id, snippet, line}], total_matches, truncated}` |
 | `extract_events` | `doc_id` | `{doc_id, events, undated_mentions, warnings}`: dated events with verbatim citations; relative dates ("last week") are listed, never resolved; text that addresses an AI system is flagged, not followed |
 | `build_chronology` | `doc_ids` (optional list; default all), `format` (`markdown`, `csv` or `both`) | `{markdown, csv, stats}`: strings only, nothing is written to disk. Merged events keep every citation; disagreeing sources become `CONFLICT – needs lawyer review` with every version shown |
+
+Prompt `draft_chronology(matter_name, focus_person=None)` asks Claude to build the chronology with these tools.
+The skill `skills/case-chronology/SKILL.md` carries the workflow and the safety rules; setup for
+Claude Desktop and Claude Code is in [docs/setup-claude.md](docs/setup-claude.md).
 
 Resource `case://index`: JSON with every document summary and the cast list.
 

@@ -25,6 +25,7 @@ from case_chronology.domain.errors import CaseError
 from case_chronology.domain.extraction.events import extract
 from case_chronology.domain.models import Cast, DocumentSummary
 from case_chronology.domain.ports import DocumentSource
+from case_chronology.domain.prompts import draft_chronology_prompt
 from case_chronology.domain.search import search
 from case_chronology.domain.text import join_pages, paginate
 from case_chronology.infra.audit import AuditLog, audited, utc_now
@@ -257,6 +258,19 @@ def case_index() -> str:
         },
         ensure_ascii=False,
     )
+
+
+@mcp.prompt()
+def draft_chronology(
+    matter_name: Annotated[str, Field(min_length=1, max_length=120)],
+    focus_person: Annotated[str | None, Field(max_length=120)] = None,
+) -> str:
+    """Ask Claude to draft a cited chronology for a matter using the case tools.
+
+    Optionally focus on one person (uses person_timeline when that tool is available).
+    """
+    # Prompts read no documents, so there is nothing to audit here.
+    return draft_chronology_prompt(matter_name, focus_person)
 
 
 def main() -> None:

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "case-chronology": {
+      "command": "uv",
+      "args": ["--directory", "<ABSOLUTE PATH TO THIS REPO>", "run", "python", "-m", "case_chronology.server"],
+      "env": {
+        "CASE_ROOT": "<ABSOLUTE PATH TO THE CASE FOLDER>",
+        "CASE_AUDIT_LOG": "<ABSOLUTE PATH TO AN AUDIT LOG FILE, e.g. .../logs/audit.jsonl>"
+      }
+    }
+  }
+}
