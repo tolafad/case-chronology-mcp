@@ -32,15 +32,21 @@ _Last updated: 2026-12-03._
   is outside root, tool, scripts/generate_example_docx.py, evidence/example-chronology.docx).
   Fixed after Tola's Word review (rows no longer split across pages, column widths). Page-2
   screenshot in README. Committed locally; not pushed.
+- Ticket 11: evals/gold.yaml (10 entries + forbidden), evals/score.py, scripts/run_eval.py,
+  scripts/build_eval_report.py, docs/evaluation-report.md, docs/eval-llm-protocol.md, README eval
+  table. Pipeline: 10/10 recall at window 30; window 45 shows the ADR-002 false alarm. Committed
+  locally; not pushed.
 
 ## Next
-- Ticket 11: evals (planning/tickets/11-evals.md). Not started; start only when asked.
+- Ticket 12: README, RUNBOOK, Mermaid diagram, demo prep (planning/tickets/12-docs-runbook.md). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review Ticket 10, then say "push".
+- Review Ticket 11, then say "push".
+- Score Claude's own answer per docs/eval-llm-protocol.md (save evals/runs/claude-desktop-<date>.csv and
+  .md), then tell me so I can rerun scripts/run_eval.py and build_eval_report.py and commit it.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
-## Parked for Ticket 11 (evals)
+## Known gaps (listed in docs/evaluation-report.md, not fixed)
 - D11 L50 (Wren's 20 Apr email) extracts with a generic description and wrong people.
 - D13 vs D14 similarity margin is thin (67 vs threshold 60).

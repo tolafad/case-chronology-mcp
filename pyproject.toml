@@ -53,5 +53,5 @@ files = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# lets tests import scripts/generate_example_chronology.py directly
-pythonpath = ["scripts"]
+# lets tests import scripts/*.py and evals/score.py directly
+pythonpath = ["scripts", "evals"]

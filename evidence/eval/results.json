@@ -1,0 +1,235 @@
+{
+  "gold": "evals/gold.yaml",
+  "case": "sample_case",
+  "runs": {
+    "window_30": {
+      "window_days": 30,
+      "entries": 14,
+      "gold_total": 10,
+      "matched": 10,
+      "entry_recall": 1.0,
+      "located": 10,
+      "date_accuracy": 1.0,
+      "status_accuracy": 1.0,
+      "dated_rows": 16,
+      "citations_correct": 16,
+      "citation_correctness": 1.0,
+      "gold_conflicts": 2,
+      "conflicts_caught": 2,
+      "false_conflicts": 0,
+      "hallucinated": 0,
+      "hallucinated_entries": [],
+      "extras": 4,
+      "forbidden_violations": 0,
+      "forbidden_details": [],
+      "gold": [
+        {
+          "id": "G1",
+          "expected_status": "MERGED",
+          "located": true,
+          "entry_id": "6787f0f0fb09",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "MERGED"
+        },
+        {
+          "id": "G2",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "d0c362d876ac",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G3",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "580fa02ee0b6",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G4",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "b4224d215849",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G5",
+          "expected_status": "CONFLICT",
+          "located": true,
+          "entry_id": "096bf47d6283",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "CONFLICT"
+        },
+        {
+          "id": "G6",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "9eb04c0137cf",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G7",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "a83c8d632cb1",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G8",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "9e8daf343c95",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G9",
+          "expected_status": "CONFLICT",
+          "located": true,
+          "entry_id": "39a954c8d06a",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "CONFLICT"
+        },
+        {
+          "id": "G10",
+          "expected_status": "UNDATED",
+          "located": true,
+          "entry_id": "0ed49bba3a9d",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "UNDATED"
+        }
+      ]
+    },
+    "window_45": {
+      "window_days": 45,
+      "entries": 13,
+      "gold_total": 10,
+      "matched": 8,
+      "entry_recall": 0.8,
+      "located": 9,
+      "date_accuracy": 0.8889,
+      "status_accuracy": 0.7778,
+      "dated_rows": 16,
+      "citations_correct": 16,
+      "citation_correctness": 1.0,
+      "gold_conflicts": 2,
+      "conflicts_caught": 2,
+      "false_conflicts": 1,
+      "hallucinated": 0,
+      "hallucinated_entries": [],
+      "extras": 4,
+      "forbidden_violations": 1,
+      "forbidden_details": [
+        "2ae1b4e53757: CONFLICT between D09 and D10"
+      ],
+      "gold": [
+        {
+          "id": "G1",
+          "expected_status": "MERGED",
+          "located": true,
+          "entry_id": "6787f0f0fb09",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "MERGED"
+        },
+        {
+          "id": "G2",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "d0c362d876ac",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G3",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "2ae1b4e53757",
+          "dates_ok": false,
+          "status_ok": false,
+          "status": "CONFLICT"
+        },
+        {
+          "id": "G4",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "b4224d215849",
+          "dates_ok": true,
+          "status_ok": false,
+          "status": "POSSIBLE_DUPLICATE"
+        },
+        {
+          "id": "G5",
+          "expected_status": "CONFLICT",
+          "located": true,
+          "entry_id": "096bf47d6283",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "CONFLICT"
+        },
+        {
+          "id": "G6",
+          "expected_status": "OK",
+          "located": false,
+          "entry_id": null,
+          "dates_ok": false,
+          "status_ok": false,
+          "status": null
+        },
+        {
+          "id": "G7",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "a83c8d632cb1",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G8",
+          "expected_status": "OK",
+          "located": true,
+          "entry_id": "9e8daf343c95",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "OK"
+        },
+        {
+          "id": "G9",
+          "expected_status": "CONFLICT",
+          "located": true,
+          "entry_id": "39a954c8d06a",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "CONFLICT"
+        },
+        {
+          "id": "G10",
+          "expected_status": "UNDATED",
+          "located": true,
+          "entry_id": "0ed49bba3a9d",
+          "dates_ok": true,
+          "status_ok": true,
+          "status": "UNDATED"
+        }
+      ]
+    }
+  },
+  "llm_runs": {}
+}

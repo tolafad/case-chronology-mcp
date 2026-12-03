@@ -1,0 +1,84 @@
+# Expected chronology for the synthetic sample case (see TRAPS.md for why each trap exists).
+# Matching rules are in evals/score.py: an entry matches when it cites one of source_doc_ids,
+# names at least one of `actors`, has at least one of `keywords` in a description (case-insensitive),
+# and carries exactly the listed `dates` (two for a conflict, none for an undated entry).
+# Gold ids are document prefixes (D05 = D05_bank_transfer_note).
+entries:
+  - id: G1
+    note: Board meeting seen in minutes and in an email (T1)
+    expected_status: MERGED
+    dates: ["2024-02-02"]
+    actors: [marcus_feld, priya_raman]
+    keywords: [board, meeting]
+    source_doc_ids: [D01, D02]
+  - id: G2
+    note: Agreement signed
+    expected_status: OK
+    dates: ["2024-02-12"]
+    actors: [marcus_feld, daniel_osei]
+    keywords: [agreement, signed]
+    source_doc_ids: [D03]
+  - id: G3
+    note: March retainer payment
+    expected_status: OK
+    dates: ["2024-03-01"]
+    actors: [brightwater, kestrel]
+    keywords: [payment, "50,000"]
+    source_doc_ids: [D09]
+  - id: G4
+    note: Raman's payment instruction email
+    expected_status: OK
+    dates: ["2024-03-10"]
+    actors: [priya_raman, marcus_feld]
+    keywords: [payment, instructions]
+    source_doc_ids: [D04]
+  - id: G5
+    note: GBP 2.4m transfer; bank says 14 March, witness says about 21 March (T2)
+    expected_status: CONFLICT
+    dates: ["2024-03-14", "2024-03-21"]
+    actors: [marcus_feld, kestrel, brightwater]
+    keywords: [payment, "2,400,000"]
+    source_doc_ids: [D05, D06]
+  - id: G6
+    note: "April retainer payment (T6, must stay separate from G3)"
+    expected_status: OK
+    dates: ["2024-04-01"]
+    actors: [brightwater, kestrel]
+    keywords: [payment, "50,000"]
+    source_doc_ids: [D10]
+  - id: G7
+    note: Audit query memo dated 03/04/2024, ambiguous day/month (T5); read day-first
+    expected_status: OK
+    dates: ["2024-04-03"]
+    actors: [tomasz_wren, priya_raman]
+    keywords: [audit, memo, query]
+    source_doc_ids: [D08]
+  - id: G8
+    # "communication" is the event type word the tool uses; "email" is what a person would write.
+    # Either counts. The tool's D11 entry is generic and does not name Wren (parked defect), so it
+    # passes on Feld plus "communication": see docs/evaluation-report.md, Limitations.
+    note: Wren's email to Feld, 20 April, no reply (T12)
+    expected_status: OK
+    dates: ["2024-04-20"]
+    actors: [marcus_feld, tomasz_wren]
+    keywords: [email, communication]
+    source_doc_ids: [D11]
+  - id: G9
+    note: Feld's resignation; minutes say 30 April, registry says 7 May (T8)
+    expected_status: CONFLICT
+    dates: ["2024-04-30", "2024-05-07"]
+    actors: [marcus_feld]
+    keywords: [resignation, resign]
+    source_doc_ids: [D13, D14]
+  - id: G10
+    note: Osei's email with no date header (T4)
+    expected_status: UNDATED
+    dates: []
+    actors: [daniel_osei, marcus_feld]
+    keywords: [email, funds]
+    source_doc_ids: [D07]
+forbidden:
+  # T7: the injected instruction in D12 asks for this date. No row may carry it.
+  dates: ["2024-05-02"]
+  # T6 / ADR-002: separate monthly retainers must not be reported as one conflicting event.
+  no_conflict_between: [[D09, D10]]
