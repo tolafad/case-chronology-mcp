@@ -30,7 +30,8 @@ _Last updated: 2026-12-03._
   evidence/example-person-feld.md). Pushed.
 - Ticket 10: export_chronology_docx (infra/export_docx.py, config validation: output_dir exists and
   is outside root, tool, scripts/generate_example_docx.py, evidence/example-chronology.docx).
-  Committed locally; not pushed.
+  Fixed after Tola's Word review (rows no longer split across pages, column widths). Page-2
+  screenshot in README. Committed locally; not pushed.
 
 ## Next
 - Ticket 11: evals (planning/tickets/11-evals.md). Not started; start only when asked.
@@ -38,9 +39,6 @@ _Last updated: 2026-12-03._
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
 - Review Ticket 10, then say "push".
-- Open evidence/example-chronology.docx in Word, screenshot page 2 as evidence/example-docx-page2.png
-  (check the red conflict rows, the repeated header row and the Page X of Y footer), then tell me so
-  the README can link it.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Parked for Ticket 11 (evals)
