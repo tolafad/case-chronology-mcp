@@ -1,14 +1,205 @@
+import asyncio
 import importlib
+import json
 import sys
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from typing import Any
 
 import pytest
+from mcp import ClientSession
 from mcp.server.fastmcp import FastMCP
+from mcp.shared.memory import create_connected_server_and_client_session
+from pydantic import AnyUrl
+
+from case_chronology import server
+from case_chronology.config import Settings
+
+CASE = Path(__file__).resolve().parent.parent / "sample_case"
 
 
 def test_import_writes_nothing_to_stdout(capsys: pytest.CaptureFixture[str]) -> None:
     sys.modules.pop("case_chronology.server", None)
     module = importlib.import_module("case_chronology.server")
-    captured = capsys.readouterr()
-    assert captured.out == ""
+    assert capsys.readouterr().out == ""
     assert isinstance(module.mcp, FastMCP)
     assert module.mcp.name == "case-chronology"
+
+
+@pytest.fixture
+def audit_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    import os
+
+    for key in list(os.environ):
+        if key.startswith("CASE_"):
+            monkeypatch.delenv(key)
+    path = tmp_path / "audit.jsonl"
+    server.configure(Settings(root=CASE, audit_log=path))
+    return path
+
+
+def run(fn: Callable[[ClientSession], Awaitable[Any]]) -> Any:
+    """Run `fn` against the real server over an in-memory MCP client session."""
+
+    async def go() -> Any:
+        async with create_connected_server_and_client_session(server.mcp) as session:
+            return await fn(session)
+
+    return asyncio.run(go())
+
+
+def call(name: str, **args: Any) -> tuple[bool, Any]:
+    """Return (is_error, parsed JSON payload or error text)."""
+
+    async def one(s: ClientSession) -> tuple[bool, Any]:
+        res = await s.call_tool(name, args)
+        text = res.content[0].text  # type: ignore[union-attr]
+        return res.isError, (text if res.isError else json.loads(text))
+
+    return run(one)
+
+
+def audit_lines(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_tool_schemas_carry_constraints(audit_path: Path) -> None:
+    async def go(s: ClientSession) -> dict[str, Any]:
+        return {t.name: t.inputSchema for t in (await s.list_tools()).tools}
+
+    tools = run(go)
+    assert {"list_documents", "read_document", "search_documents"} <= set(tools)
+    read = tools["read_document"]["properties"]
+    assert read["page"]["minimum"] == 1
+    assert (read["page_chars"]["minimum"], read["page_chars"]["maximum"]) == (500, 8000)
+    search = tools["search_documents"]["properties"]
+    assert (search["query"]["minLength"], search["query"]["maxLength"]) == (1, 200)
+    assert (search["max_results"]["minimum"], search["max_results"]["maximum"]) == (1, 50)
+
+
+def test_list_documents(audit_path: Path) -> None:
+    err, out = call("list_documents")
+    assert not err and len(out["documents"]) == 14
+    _, emails = call("list_documents", doc_type="email")
+    assert [d["doc_id"][:3] for d in emails["documents"]] == ["D02", "D04", "D07"]
+
+
+def test_list_documents_bad_type(audit_path: Path) -> None:
+    err, text = call("list_documents", doc_type="spreadsheet")
+    assert err and "INVALID_INPUT" in text and "witness_statement" in text
+
+
+def test_read_document_pages(audit_path: Path) -> None:
+    doc_id = "D06_witness_statement_carver"
+    _, first = call("read_document", doc_id=doc_id, page=1, page_chars=1000)
+    total = first["total_pages"]
+    assert total > 1
+    pages = [call("read_document", doc_id=doc_id, page=p, page_chars=1000)[1]["text"]
+             for p in range(1, total + 1)]  # fmt: skip
+    assert "Feldt" in "".join(pages)
+    err, text = call("read_document", doc_id=doc_id, page=total + 1, page_chars=1000)
+    assert err and "INVALID_INPUT" in text
+
+
+@pytest.mark.parametrize(
+    ("doc_id", "code"),
+    [("../x", "INVALID_INPUT"), ("..\\x", "INVALID_INPUT"), ("nope", "DOC_NOT_FOUND")],
+)
+def test_read_document_errors(audit_path: Path, doc_id: str, code: str) -> None:
+    err, text = call("read_document", doc_id=doc_id)
+    assert err and code in text
+    assert str(CASE) not in text
+
+
+def test_read_document_bounds_rejected(audit_path: Path) -> None:
+    assert call("read_document", doc_id="D01_board_minutes_2024-02-02", page=0)[0]
+    assert call("read_document", doc_id="D01_board_minutes_2024-02-02", page_chars=100)[0]
+
+
+def test_read_pdf_has_page_marker(audit_path: Path) -> None:
+    _, out = call("read_document", doc_id="D05_bank_transfer_note")
+    assert out["text"].startswith("[Page 1]") and "14/03/2024" in out["text"]
+
+
+def test_search(audit_path: Path) -> None:
+    _, out = call("search_documents", query="Kestrel invoice", max_results=50)
+    docs = {r["doc_id"][:3] for r in out["results"]}
+    assert {"D08", "D11"} <= docs
+    assert out["truncated"] is False
+
+
+@pytest.mark.parametrize("query", [".*", "("])
+def test_search_is_literal(audit_path: Path, query: str) -> None:
+    err, out = call("search_documents", query=query, max_results=50)
+    assert not err
+    assert all(query in r["snippet"] for r in out["results"])
+
+
+def test_search_cap(audit_path: Path) -> None:
+    _, out = call("search_documents", query="Kestrel", max_results=3)
+    assert len(out["results"]) == 3
+    assert out["truncated"] is True and out["total_matches"] > 3
+
+
+def test_search_bad_query(audit_path: Path) -> None:
+    assert call("search_documents", query="")[0]
+    assert call("search_documents", query="x" * 201)[0]
+    assert call("search_documents", query="x", max_results=51)[0]
+    err, text = call("search_documents", query="   ")
+    assert err and "INVALID_INPUT" in text
+
+
+def test_index_resource(audit_path: Path) -> None:
+    async def go(s: ClientSession) -> str:
+        res = await s.read_resource(AnyUrl("case://index"))
+        return res.contents[0].text  # type: ignore[union-attr]
+
+    data = json.loads(run(go))
+    assert len(data["documents"]) == 14
+    assert len(data["cast"]) == 9
+    assert {"canonical_id", "name", "kind", "aliases"} == set(data["cast"][0])
+
+
+def test_one_audit_line_per_call_and_no_text(audit_path: Path) -> None:
+    call("list_documents")
+    call("read_document", doc_id="D06_witness_statement_carver")
+    call("search_documents", query="Kestrel invoice")
+    call("read_document", doc_id="nope")
+    run(lambda s: s.read_resource(AnyUrl("case://index")))  # type: ignore[arg-type,return-value]
+    lines = audit_lines(audit_path)
+    assert [x["tool"] for x in lines] == [
+        "list_documents", "read_document", "search_documents", "read_document", "case://index"
+    ]  # fmt: skip
+    assert lines[3]["outcome"] == "error" and lines[3]["error_code"] == "DOC_NOT_FOUND"
+    raw = audit_path.read_text(encoding="utf-8")
+    assert "Mr Marcus Feldt" not in raw  # distinctive phrase from D06
+    assert "missing Kestrel invoice" not in raw  # snippet text
+    assert lines[2]["args"]["query"] == "Kestrel invoice"
+
+
+def test_no_stdout_output(audit_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    call("list_documents")
+    call("read_document", doc_id="nope")
+    call("search_documents", query="Kestrel")
+    assert capfd.readouterr().out == ""
+
+
+def test_unexpected_exception_is_masked(audit_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(*_: Any, **__: Any) -> None:
+        raise RuntimeError(f"secret-path {CASE}")
+
+    monkeypatch.setattr(server, "summarise", boom)
+    err, text = call("list_documents")
+    assert err and "INTERNAL: unexpected error" in text
+    assert "secret-path" not in text and str(CASE) not in text
+    (line,) = audit_lines(audit_path)
+    assert line["error_code"] == "INTERNAL"
+
+
+def test_audit_failure_fails_closed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    server.configure(Settings(root=CASE, audit_log=tmp_path))  # a directory: unwritable
+    err, text = call("list_documents")
+    assert err and "audit log unavailable" in text
+    assert "D01_" not in text  # no document data leaked

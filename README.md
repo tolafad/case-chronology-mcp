@@ -12,7 +12,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 01b | Layered layout (domain / infra) + docs structure | Done |
 | 02 | Synthetic sample case + trap map | Done |
 | 03 | CaseStore, path security, audit logging | Done |
-| 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Not started |
+| 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Done |
 | 05 | Date and actor extraction | Not started |
 | 06 | `extract_events` tool | Not started |
 | 07 | Matcher + `build_chronology` (conflict detection) | Not started |
@@ -30,6 +30,19 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 - [Architecture](docs/architecture.md)
 - [Decisions](docs/decisions.md)
 - [Tickets](planning/tickets/)
+
+## Tools
+
+| Tool | Inputs | Returns |
+|---|---|---|
+| `list_documents` | `doc_type` (optional: `email`, `witness_statement`, `minutes`, `bank_note`, `registry_note`, `memo`, `document`) | `{documents: [{doc_id, title, doc_type, doc_date, date_source, pages}]}` |
+| `read_document` | `doc_id`, `page` (>=1, default 1), `page_chars` (500..8000, default 4000) | `{doc_id, page, total_pages, text}` |
+| `search_documents` | `query` (1..200 chars; every word must match, literal), `max_results` (1..50, default 10) | `{results: [{doc_id, snippet, line}], total_matches, truncated}` |
+
+Resource `case://index`: JSON with every document summary and the cast list.
+
+Errors reach the client as `CODE: message` (`INVALID_INPUT`, `DOC_NOT_FOUND`, `FILE_TOO_LARGE`, `INTERNAL`);
+never a path or stack trace. Every call appends one line to the audit log (no document text).
 
 ## Setup
 

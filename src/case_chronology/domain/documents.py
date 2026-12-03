@@ -35,6 +35,16 @@ _NUMERIC_DATE_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
 _EMPHASIS_RE = re.compile(r"(\*\*|__)")
 _TITLE_MAX = 120
 
+DOC_TYPES = (
+    "email",
+    "witness_statement",
+    "minutes",
+    "bank_note",
+    "registry_note",
+    "memo",
+    "document",
+)
+
 
 def _strip_emphasis(text: str) -> str:
     return _EMPHASIS_RE.sub("", text)

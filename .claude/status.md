@@ -12,9 +12,12 @@ _Last updated: 2026-12-03._
   tests/test_sample_case.py. Pushed.
 - Ticket 03: LocalDocumentSource (path guard), cast loader, AuditLog + @audited (fails closed),
   stderr logging, domain summarise(); CASE_LOG_LEVEL added. Committed locally, not pushed.
+- Ticket 04: list_documents, read_document, search_documents, case://index; server wiring
+  (AppContext, error translation, @audited). Committed locally, not pushed.
 
 ## Next
-- Ticket 04: document tools (planning/tickets/04-document-tools.md).
+- Ticket 05: date, actor and amount parsing (planning/tickets/05-date-actor-amount-parsing.md).
 
 ## Waiting on Tola
-- Review Ticket 03 (see assumptions in the summary) and say when to push.
+- Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
+- Review Tickets 03 and 04 and say when to push.
