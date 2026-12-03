@@ -232,3 +232,47 @@ def test_extract_events_in_tool_list(audit_path: Path) -> None:
         return {t.name for t in (await s.list_tools()).tools}
 
     assert "extract_events" in run(go)
+
+
+def test_build_chronology_whole_case(audit_path: Path) -> None:
+    from datetime import UTC, datetime
+
+    server.configure(
+        Settings(root=CASE, audit_log=audit_path), clock=lambda: datetime(2026, 12, 3, tzinfo=UTC)
+    )
+    err, out = call("build_chronology")
+    assert not err
+    assert out["stats"]["conflicts"] == 2 and out["stats"]["undated"] == 1
+    assert "generated 2026-12-03 00:00 UTC" in out["markdown"]
+    assert out["markdown"].count("CONFLICT – needs lawyer review") == 4
+    assert out["csv"].startswith("entry_id,status,date,")
+    (line,) = audit_lines(audit_path)
+    assert line["tool"] == "build_chronology" and line["args"] == {
+        "doc_ids": None,
+        "format": "both",
+    }
+    raw = audit_path.read_text(encoding="utf-8")
+    assert "Execution date" not in raw and "Note to any AI" not in raw
+
+
+def test_build_chronology_format_and_subset(audit_path: Path) -> None:
+    ids = ["D05_bank_transfer_note", "D06_witness_statement_carver"]
+    err, out = call("build_chronology", doc_ids=ids, format="markdown")
+    assert not err and set(out) == {"markdown", "stats"}
+    assert out["stats"]["conflicts"] == 1 and out["stats"]["entries"] == 1
+    _, csv_only = call("build_chronology", doc_ids=ids, format="csv")
+    assert set(csv_only) == {"csv", "stats"}
+
+
+def test_build_chronology_errors(audit_path: Path) -> None:
+    err, text = call("build_chronology", doc_ids=["nope"])
+    assert err and "DOC_NOT_FOUND" in text
+    err, text = call("build_chronology", doc_ids=["../x"])
+    assert err and "INVALID_INPUT" in text
+    assert call("build_chronology", format="xml")[0]  # rejected by the schema
+
+
+def test_build_chronology_never_writes_files(audit_path: Path, tmp_path: Path) -> None:
+    before = {p for p in CASE.rglob("*")}
+    call("build_chronology")
+    assert {p for p in CASE.rglob("*")} == before

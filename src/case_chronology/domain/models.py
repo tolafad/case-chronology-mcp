@@ -139,3 +139,19 @@ class ExtractionResult(_Model):
     events: list[Event] = Field(default_factory=list)
     undated_mentions: list[UndatedMention] = Field(default_factory=list)
     warnings: list[ExtractionWarning] = Field(default_factory=list)
+
+
+class FlaggedItem(_Model):
+    """Text that looks like an instruction to an AI system, reported rather than followed."""
+
+    doc_id: DocId
+    location: str
+    quote: str = Field(max_length=300)
+    note: str
+
+
+class Chronology(_Model):
+    entries: list[ChronologyEntry]
+    flagged: list[FlaggedItem] = Field(default_factory=list)
+    undated_mentions: list[UndatedMention] = Field(default_factory=list)
+    stats: dict[str, int] = Field(default_factory=dict)

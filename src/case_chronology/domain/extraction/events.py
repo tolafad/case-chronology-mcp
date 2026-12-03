@@ -262,7 +262,7 @@ def _record_events(block: Block, ctx: _Ctx, first_block: bool, order: str) -> li
     return events
 
 
-def _classify(sentence: str) -> tuple[EventType, int | None]:
+def classify_sentence(sentence: str) -> tuple[EventType, int | None]:
     """Event type by lexicon priority, and where its first keyword sits in the sentence."""
     for etype, pattern in _LEXICON_RE.items():
         if hit := pattern.search(sentence):
@@ -305,7 +305,7 @@ def _paragraph(block: Block, ctx: _Ctx, order: str) -> tuple[list[Event], list[U
     for mention in dates:
         s, e = sentence_of(mention.start)
         sentence = para[s:e]
-        etype, keyword_at = _classify(sentence)
+        etype, keyword_at = classify_sentence(sentence)
         actors = [
             Actor(
                 canonical_id=a.canonical_id,

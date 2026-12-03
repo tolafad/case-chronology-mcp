@@ -15,7 +15,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Done |
 | 05 | Date and actor extraction | Done |
 | 06 | `extract_events` tool | Done |
-| 07 | Matcher + `build_chronology` (conflict detection) | Not started |
+| 07 | Matcher + `build_chronology` (conflict detection) | Done |
 | 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Not started |
 | 09 | `person_timeline` | Not started |
 | 10 | `export_chronology_docx` | Not started |
@@ -39,11 +39,26 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | `read_document` | `doc_id`, `page` (>=1, default 1), `page_chars` (500..8000, default 4000) | `{doc_id, page, total_pages, text}` |
 | `search_documents` | `query` (1..200 chars; every word must match, literal), `max_results` (1..50, default 10) | `{results: [{doc_id, snippet, line}], total_matches, truncated}` |
 | `extract_events` | `doc_id` | `{doc_id, events, undated_mentions, warnings}`: dated events with verbatim citations; relative dates ("last week") are listed, never resolved; text that addresses an AI system is flagged, not followed |
+| `build_chronology` | `doc_ids` (optional list; default all), `format` (`markdown`, `csv` or `both`) | `{markdown, csv, stats}`: strings only, nothing is written to disk. Merged events keep every citation; disagreeing sources become `CONFLICT – needs lawyer review` with every version shown |
 
 Resource `case://index`: JSON with every document summary and the cast list.
 
 Errors reach the client as `CODE: message` (`INVALID_INPUT`, `DOC_NOT_FOUND`, `FILE_TOO_LARGE`, `INTERNAL`);
 never a path or stack trace. Every call appends one line to the audit log (no document text).
+
+## Example output
+
+Generated from the synthetic sample case by `scripts/generate_example_chronology.py`
+(full files: [`evidence/example-chronology.md`](evidence/example-chronology.md) and
+[`.csv`](evidence/example-chronology.csv)). The bank's payment advice and a witness statement
+disagree on when the GBP 2.4m transfer happened, so the tool shows both and picks neither:
+
+### 14 Mar 2024 vs ≈ 21 Mar 2024 — Payment of GBP 2,400,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI); Payment of GBP 2,400,000.00 `#096bf47d6283`
+
+**CONFLICT – needs lawyer review** (sources disagree on: date)
+
+- **14 Mar 2024** — [D05 p1 L4] “Execution date: 14/03/2024” (date as written: “14/03/2024”)
+- **≈ 21 Mar 2024** — [D06 L45] “7. I processed the GBP 2.4m transfer on or around 21 March 2024 on the instructions of Mr Marcus Feldt.” (date as written: “on or around 21 March 2024”)
 
 ## Setup
 
