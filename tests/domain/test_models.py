@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from case_chronology.models import ChronologyEntry, DocId, EventDate, Money, SourceRef
+from case_chronology.domain.models import ChronologyEntry, DocId, EventDate, Money, SourceRef
 
 doc_id_adapter: TypeAdapter[str] = TypeAdapter(DocId)
 

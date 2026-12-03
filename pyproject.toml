@@ -37,6 +37,8 @@ packages = ["src/case_chronology"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+# docs/ and planning/ are owned by the planning chat; do not let the formatter rewrite their code blocks
+extend-exclude = ["docs", "planning"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]

@@ -4,6 +4,33 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 
 > **Work in progress** – scaffold only; no tools are implemented yet.
 
+## Status
+
+| Ticket | Description | Status |
+|---|---|---|
+| 01 | Project scaffold, config, models, CI | Done |
+| 01b | Layered layout (domain / infra) + docs structure | Done |
+| 02 | Synthetic sample case + trap map | Not started |
+| 03 | CaseStore, path security, audit logging | Not started |
+| 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Not started |
+| 05 | Date and actor extraction | Not started |
+| 06 | `extract_events` tool | Not started |
+| 07 | Matcher + `build_chronology` (conflict detection) | Not started |
+| 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Not started |
+| 09 | `person_timeline` | Not started |
+| 10 | `export_chronology_docx` | Not started |
+| 11 | Evals: gold set, scorer, results table | Not started |
+| 12 | README, RUNBOOK, Mermaid diagram, demo prep | Not started |
+| 13 | HTTP transport with bearer/OAuth auth | Not started |
+| 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |
+| 15 | TypeScript version of one tool | Not started |
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Decisions](docs/decisions.md)
+- [Tickets](planning/tickets/)
+
 ## Setup
 
 ```bash
