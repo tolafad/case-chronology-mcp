@@ -1,0 +1,23 @@
+COMPANIES REGISTRY - FILING NOTE
+(fictional registry used for testing)
+
+Company:            Brightwater Holdings Ltd
+Filing type:        Termination of appointment of director
+Officer:            Marcus Feld
+Received:           9 May 2024
+Status:             Accepted and entered on the register
+
+Details as filed:
+The company notified the registry that Marcus Feld ceased to hold office as a director of
+Brightwater Holdings Ltd. The notification states that his resignation was effective 7 May 2024.
+
+Filed by:           Company secretary, on behalf of the company
+Form completed by: Brightwater Holdings Ltd, finance and administration
+
+Registry notes:
+This note records the date of effect as stated in the filing. The registry does not verify the
+date of effect against the company's internal records and accepts the date given by the filer. A
+filing made more than fourteen days after the event may be treated as late, but no late filing
+notice has been issued in respect of this entry.
+
+Any person may request a copy of the filing from the registry on payment of the prescribed fee.

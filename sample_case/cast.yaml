@@ -1,0 +1,33 @@
+# Cast list for the fictional matter "Brightwater Holdings Ltd v Feld & Others".
+# This file is configuration for actor matching, NOT a case document.
+# Every person and organisation below is invented.
+people:
+  - canonical_id: marcus_feld
+    name: Marcus Feld
+    role: CEO, Brightwater Holdings Ltd
+    aliases: ["M. Feld", "MF", "Marcus Feldt"]
+  - canonical_id: priya_raman
+    name: Priya Raman
+    role: CFO, Brightwater Holdings Ltd
+    aliases: ["P. Raman"]
+  - canonical_id: daniel_osei
+    name: Daniel Osei
+    role: Director, Kestrel Trading Ltd (BVI)
+    aliases: ["D. Osei"]
+  - canonical_id: helen_carver
+    name: Helen Carver
+    role: Finance assistant, Brightwater Holdings Ltd (witness)
+    aliases: []
+  - canonical_id: tomasz_wren
+    name: Tomasz Wren
+    role: Auditor, Larkfield & Co (witness)
+    aliases: []
+organisations:
+  - canonical_id: brightwater
+    name: Brightwater Holdings Ltd
+  - canonical_id: kestrel
+    name: Kestrel Trading Ltd (BVI)
+  - canonical_id: larkfield
+    name: Larkfield & Co
+  - canonical_id: harbourline
+    name: Harbourline Bank plc

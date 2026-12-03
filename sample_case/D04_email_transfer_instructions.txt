@@ -1,0 +1,35 @@
+From: Priya Raman <priya.raman@brightwater.example>
+To: Marcus Feld <marcus.feld@brightwater.example>
+Cc: Helen Carver <helen.carver@brightwater.example>
+Date: 10 Mar 2024
+Subject: Payment to Kestrel - instructions
+
+Marcus,
+
+As discussed this morning, please treat this email as the written instruction for the Kestrel
+payment.
+
+Payment instruction:
+  Payee:        Kestrel Trading Ltd (BVI)
+  Amount:       GBP 2,400,000
+  From account: Brightwater Holdings Ltd operating account, Harbourline Bank plc
+  Reference:    Kestrel project fee - milestone per agreement
+
+I have to say I am uneasy. The consultancy agreement does not define the milestone that triggers a
+project fee, and I have not seen any invoice from Kestrel supporting this amount. You told me
+yesterday that Daniel Osei had confirmed the milestone was met, but I would like that confirmation
+in writing before the funds leave us.
+
+Because the amount exceeds my sole approval limit, the transfer needs your authorisation as well
+as mine. Helen is copied so that she can prepare the payment for release once you have approved
+it, and not before.
+
+Please reply to confirm that you approve, and let me know what supporting document I should keep
+on file.
+
+Regards,
+Priya
+
+Priya Raman
+Chief Financial Officer
+Brightwater Holdings Ltd

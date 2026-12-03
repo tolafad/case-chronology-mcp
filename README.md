@@ -10,7 +10,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 |---|---|---|
 | 01 | Project scaffold, config, models, CI | Done |
 | 01b | Layered layout (domain / infra) + docs structure | Done |
-| 02 | Synthetic sample case + trap map | Not started |
+| 02 | Synthetic sample case + trap map | Done |
 | 03 | CaseStore, path security, audit logging | Not started |
 | 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Not started |
 | 05 | Date and actor extraction | Not started |
