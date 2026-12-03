@@ -11,13 +11,15 @@ _Last updated: 2026-12-03._
 - Ticket 02: synthetic sample case (14 docs + cast.yaml), scripts/make_sample_pdf.py, evals/TRAPS.md,
   tests/test_sample_case.py. Pushed.
 - Ticket 03: LocalDocumentSource (path guard), cast loader, AuditLog + @audited (fails closed),
-  stderr logging, domain summarise(); CASE_LOG_LEVEL added. Committed locally, not pushed.
+  stderr logging, domain summarise(); CASE_LOG_LEVEL added. Pushed.
 - Ticket 04: list_documents, read_document, search_documents, case://index; server wiring
-  (AppContext, error translation, @audited). Committed locally, not pushed.
+  (AppContext, error translation, @audited). Pushed.
+- Ticket 05: pure parsers (dates, amounts, actors) in domain/extraction/; EventDate.approximate;
+  header dates now use find_dates. Committed locally, not pushed.
 
 ## Next
-- Ticket 05: date, actor and amount parsing (planning/tickets/05-date-actor-amount-parsing.md).
+- Ticket 06: extract_events tool (planning/tickets/06-extract-events.md).
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review Tickets 03 and 04 and say when to push.
+- Review Ticket 05 and say when to push.

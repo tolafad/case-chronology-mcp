@@ -30,6 +30,7 @@ class EventDate(_Model):
     precision: Precision
     raw: str
     ambiguous: bool = False
+    approximate: bool = False  # "on or around ...": the source itself is not exact
     resolved_from: Literal["explicit", "doc_header", "none"] = "explicit"
 
     @model_validator(mode="after")

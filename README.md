@@ -13,7 +13,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 02 | Synthetic sample case + trap map | Done |
 | 03 | CaseStore, path security, audit logging | Done |
 | 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Done |
-| 05 | Date and actor extraction | Not started |
+| 05 | Date and actor extraction | Done |
 | 06 | `extract_events` tool | Not started |
 | 07 | Matcher + `build_chronology` (conflict detection) | Not started |
 | 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Not started |

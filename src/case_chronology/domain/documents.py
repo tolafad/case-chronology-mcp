@@ -3,35 +3,13 @@
 import re
 from datetime import date
 
+from case_chronology.domain.extraction.dates import find_dates
 from case_chronology.domain.models import DocumentSummary, LoadedDocument
 
-_MONTHS = {
-    m: i
-    for i, names in enumerate(
-        [
-            ("january", "jan"),
-            ("february", "feb"),
-            ("march", "mar"),
-            ("april", "apr"),
-            ("may",),
-            ("june", "jun"),
-            ("july", "jul"),
-            ("august", "aug"),
-            ("september", "sep", "sept"),
-            ("october", "oct"),
-            ("november", "nov"),
-            ("december", "dec"),
-        ],
-        start=1,
-    )
-    for m in names
-}
 _HEADER_RE = re.compile(
     r"^\s*(?:Date|Date of meeting|Payment date|Execution date)\s*:\s*(.+?)\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
-_WORD_DATE_RE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$")
-_NUMERIC_DATE_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
 _EMPHASIS_RE = re.compile(r"(\*\*|__)")
 _TITLE_MAX = 120
 
@@ -51,17 +29,10 @@ def _strip_emphasis(text: str) -> str:
 
 
 def _parse_header_date(value: str, date_order: str) -> date | None:
-    """Strict parser for the few header formats in use. Ticket 05 replaces it with dates.py."""
-    try:
-        if m := _WORD_DATE_RE.match(value):
-            month = _MONTHS.get(m.group(2).casefold())
-            return date(int(m.group(3)), month, int(m.group(1))) if month else None
-        if m := _NUMERIC_DATE_RE.match(value):
-            first, second, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-            day, month = (first, second) if date_order == "DMY" else (second, first)
-            return date(year, month, day)
-    except ValueError:  # e.g. 31/02/2024: not a real date, so report no date
-        return None
+    """Header date = the first day-precision date in the header value (uses extraction.dates)."""
+    for mention in find_dates(value, date_order):
+        if mention.event_date.precision == "day":
+            return mention.event_date.value
     return None
 
 
