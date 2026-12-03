@@ -78,3 +78,40 @@ class DocumentSummary(_Model):
     doc_date: date | None
     date_source: str
     pages: int | None = None
+
+
+class LoadedDocument(_Model):
+    """A document's text, already decoded. PDFs have one string per page."""
+
+    doc_id: DocId
+    file_type: Literal["txt", "md", "pdf"]
+    pages: list[str]  # txt/md = a single page
+    size_bytes: int = Field(ge=0)
+
+
+class CastMember(_Model):
+    canonical_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    kind: Literal["person", "organisation"]
+    role: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+
+
+class Cast(_Model):
+    """The known people and organisations. canonical_ids and aliases must be unambiguous."""
+
+    members: list[CastMember] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unambiguous(self) -> Self:
+        ids = [m.canonical_id for m in self.members]
+        dup_ids = sorted({i for i in ids if ids.count(i) > 1})
+        if dup_ids:
+            raise ValueError(f"duplicate canonical_id: {', '.join(dup_ids)}")
+        owner: dict[str, str] = {}
+        for m in self.members:
+            for alias in m.aliases:
+                key = alias.casefold()
+                if owner.setdefault(key, m.canonical_id) != m.canonical_id:
+                    raise ValueError(f"alias {alias!r} belongs to more than one member")
+        return self

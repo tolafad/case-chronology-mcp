@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     date_order: Literal["DMY", "MDY"] = "DMY"
     match_window_days: Annotated[int, Field(ge=0, le=365)] = 30
     name_match_threshold: Annotated[int, Field(ge=50, le=100)] = 88
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @field_validator("root")
     @classmethod

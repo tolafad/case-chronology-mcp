@@ -59,3 +59,20 @@ def test_event_date_ok() -> None:
 def test_chronology_entry_requires_a_version() -> None:
     with pytest.raises(ValidationError):
         ChronologyEntry(entry_id="E1", status="OK", sort_date=None, versions=[])
+
+
+def test_cast_rejects_duplicate_ids() -> None:
+    from case_chronology.domain.models import Cast, CastMember
+
+    m = CastMember(canonical_id="a", name="A", kind="person")
+    with pytest.raises(ValidationError, match="duplicate canonical_id"):
+        Cast(members=[m, m])
+
+
+def test_cast_rejects_colliding_aliases_case_insensitively() -> None:
+    from case_chronology.domain.models import Cast, CastMember
+
+    a = CastMember(canonical_id="a", name="A", kind="person", aliases=["MF"])
+    b = CastMember(canonical_id="b", name="B", kind="person", aliases=["mf"])
+    with pytest.raises(ValidationError, match="more than one member"):
+        Cast(members=[a, b])

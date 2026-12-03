@@ -11,7 +11,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 01 | Project scaffold, config, models, CI | Done |
 | 01b | Layered layout (domain / infra) + docs structure | Done |
 | 02 | Synthetic sample case + trap map | Done |
-| 03 | CaseStore, path security, audit logging | Not started |
+| 03 | CaseStore, path security, audit logging | Done |
 | 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Not started |
 | 05 | Date and actor extraction | Not started |
 | 06 | `extract_events` tool | Not started |
@@ -63,3 +63,4 @@ CASE_ROOT=./sample_case uv run python -m case_chronology.server
 | `CASE_DATE_ORDER` | `DMY` | `DMY` or `MDY` |
 | `CASE_MATCH_WINDOW_DAYS` | `30` | 0..365 |
 | `CASE_NAME_MATCH_THRESHOLD` | `88` | 50..100 |
+| `CASE_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`; logs go to stderr only |

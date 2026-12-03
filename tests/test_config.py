@@ -77,3 +77,11 @@ def test_out_of_range_values_fail(
     monkeypatch.setenv(var, value)
     with pytest.raises(ValidationError):
         Settings()  # type: ignore[call-arg]
+
+
+def test_log_level_default_and_validation(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("CASE_ROOT", str(tmp_path))
+    assert Settings().log_level == "INFO"  # type: ignore[call-arg]
+    monkeypatch.setenv("CASE_LOG_LEVEL", "LOUD")
+    with pytest.raises(ValidationError):
+        Settings()  # type: ignore[call-arg]

@@ -9,11 +9,12 @@ _Last updated: 2026-12-03._
 - Ticket 01b: domain/ + infra/ layout, tests/test_architecture.py, README status table. Pushed.
 - Repo https://github.com/tolafad/case-chronology-mcp is PUBLIC; 01 and 01b are pushed.
 - Ticket 02: synthetic sample case (14 docs + cast.yaml), scripts/make_sample_pdf.py, evals/TRAPS.md,
-  tests/test_sample_case.py. Committed locally, not pushed.
+  tests/test_sample_case.py. Pushed.
+- Ticket 03: LocalDocumentSource (path guard), cast loader, AuditLog + @audited (fails closed),
+  stderr logging, domain summarise(); CASE_LOG_LEVEL added. Committed locally, not pushed.
 
 ## Next
-- Ticket 03: CaseStore, path security, audit logging.
+- Ticket 04: document tools (planning/tickets/04-document-tools.md).
 
 ## Waiting on Tola
-- Review the Ticket 02 sample documents and evals/TRAPS.md (T10-T12 are my additions beyond the ticket).
-- Say when to push Ticket 02.
+- Review Ticket 03 (see assumptions in the summary) and say when to push.
