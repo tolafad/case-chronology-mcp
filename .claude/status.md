@@ -22,14 +22,20 @@ _Last updated: 2026-12-03._
   markdown + CSV renderers, build_chronology tool, evidence/example-chronology.{md,csv}.
   Sample case yields exactly 2 conflicts (T2, T8). Pushed.
 - Ticket 08: draft_chronology prompt, skills/case-chronology/SKILL.md, docs/setup-claude.md,
-  .mcp.json.example. Must tier code-complete. Committed locally; push after Tola's end-to-end review.
+  .mcp.json.example. Must tier code-complete. Committed locally (21d9447); not pushed yet.
+- Ticket 08 Desktop review done (2026-12-03): server-only vs server+skill runs compared; evidence in
+  evidence/ticket-08-claude-desktop-*.png (cropped) and the with-skill PDF; README section added;
+  SKILL.md observations rule tightened. Docs changes are uncommitted until Tola has reviewed them.
 
 ## Next
 - Ticket 09: person_timeline (planning/tickets/09-person-timeline.md).
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Manual end-to-end check in Claude Desktop (ticket 08): install server + skill, ask for a chronology of
-  Brightwater Holdings Ltd v Feld & Others; check both conflicts, D07 undated, D08 ambiguity, D12 flagged.
-  Save screenshots as evidence/ticket-08-claude-desktop-*.png and share the answer for review.
+- Review the uncommitted Ticket 08 docs changes (README section, SKILL.md, .gitignore, evidence files),
+  then say "commit" and later "push" (Ticket 08 commit 21d9447 plus the docs commit).
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
+
+## Parked for Ticket 11 (evals)
+- D11 L50 (Wren's 20 Apr email) extracts with a generic description and wrong people.
+- D13 vs D14 similarity margin is thin (67 vs threshold 60).

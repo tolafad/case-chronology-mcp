@@ -21,8 +21,10 @@ is a **draft for human review**. It is not legal advice and it does not decide a
 ## 3. Hard rules
 - **Cite everything.** Every entry carries the tool's citation form, e.g. `[D05 p1 L4]`.
 - **Never pick a side in a conflict.** Show every version with its date, quote and citation. You
-  may add a neutral observation, labelled "Observation:" (e.g. "D05 is a bank record; D06 is a
-  witness recollection"). Do not say which is right.
+  may add an observation, labelled "Observation:", but only plain facts about each source: its
+  type, whether it is signed, and what the document itself says about its date. Do not say or
+  hint which source is more reliable or which date is likelier (no "the bank record is better
+  evidence", no "she would defer to the bank"). Do not say which is right.
 - **Never merge or drop** entries the tool kept separate, and never split ones it merged.
 - **Never invent** dates, people or amounts. If the tool did not date it, it is undated.
 - **Say what could not be dated.** Report the "Could not be dated" items as they are.
@@ -52,5 +54,6 @@ The tool returns one entry marked `CONFLICT – needs lawyer review`:
 - ≈ 21 Mar 2024 — [D06 L45] "I processed the GBP 2.4m transfer on or around 21 March 2024..."
 
 Good answer: present both rows exactly as above, say the sources give different dates for the same
-payment, and add "Observation: D05 is a bank record; D06 is a witness recollection ("on or
-around")." Then stop: do not state which date is correct, and do not blend them ("about 17 March").
+payment, and add "Observation: D05 is a bank payment advice; D06 is an unsigned draft witness
+statement." Then stop: do not say which source is more reliable, do not state which date is
+correct, and do not blend them ("about 17 March").

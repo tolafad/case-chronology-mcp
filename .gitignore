@@ -11,3 +11,7 @@ dist/
 *.egg-info/
 logs/
 output/
+
+# Local-only copies (see README: Claude Desktop review)
+*.zip
+evidence/*-no-skill.pdf
