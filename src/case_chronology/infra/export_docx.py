@@ -20,7 +20,7 @@ from docx.enum.text import WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
-from docx.table import Table, _Cell
+from docx.table import Table, _Cell, _Row
 from docx.text.paragraph import Paragraph
 
 from case_chronology.domain.chronology.formatting import date_label, fmt_date, short_ids, unique
@@ -35,6 +35,7 @@ NOTICE = (
 CONFLICT_FILL = "F4CCCC"  # light red
 DUPLICATE_FILL = "FFE699"  # light amber
 HEADER = ("Date", "Event", "People", "Source")
+COLUMN_CM = (3.2, 8.8, 6.5, 7.6)  # sums to the usable width of a landscape A4 page
 _SLUG_MAX = 60
 # XML 1.0 forbids most control characters; python-docx raises if one reaches a text run.
 _BAD_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]")
@@ -82,6 +83,13 @@ def _repeat_header(table: Table) -> None:
     properties.append(OxmlElement("w:tblHeader"))
 
 
+def _lay_out_row(row: _Row) -> None:
+    """Keep a row on one page (a conflict version must not be cut in half) and size its columns."""
+    row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))  # noqa: SLF001
+    for cell, width in zip(row.cells, COLUMN_CM, strict=True):
+        cell.width = Cm(width)
+
+
 def _cite(event: Event, short: Mapping[str, str]) -> str:
     return f"[{short[event.source.doc_id]} {event.source.location}]"
 
@@ -113,7 +121,9 @@ def _fill_row(
     names: Mapping[str, str],
     short: Mapping[str, str],
 ) -> None:
-    cells = table.add_row().cells  # type: ignore[no-untyped-call]  # python-docx gap
+    row = table.add_row()  # type: ignore[no-untyped-call]  # python-docx gap
+    _lay_out_row(row)
+    cells = row.cells
     cells[0].text = " vs ".join(unique([date_label(v.date) for v in versions]))
     event_cell = cells[1]
     lead = event_cell.paragraphs[0]
@@ -198,7 +208,9 @@ def build_document(
     table.style = "Table Grid"
     for cell, title in zip(table.rows[0].cells, HEADER, strict=True):
         cell.paragraphs[0].add_run(title).bold = True
+    table.autofit = False
     _repeat_header(table)
+    _lay_out_row(table.rows[0])
     for entry in dated:
         if entry.status == "CONFLICT":  # one row per version so each date has its own citation
             groups = [[v] for v in entry.versions]
@@ -207,7 +219,9 @@ def build_document(
         for index, versions in enumerate(groups):
             _fill_row(table, entry, versions, first_of_entry=index == 0, names=names, short=short)
     if not dated:
-        table.add_row().cells[1].text = "No dated events"
+        empty = table.add_row()
+        _lay_out_row(empty)
+        empty.cells[1].text = "No dated events"
 
     document.add_heading("Could not be dated", level=1)
     undated = [

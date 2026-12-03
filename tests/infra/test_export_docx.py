@@ -86,6 +86,13 @@ def test_table_header_repeats_and_has_the_four_columns(exported) -> None:  # typ
     assert "w:tblHeader" in table.rows[0]._tr.xml  # Word repeats this row on every page
 
 
+def test_rows_never_split_across_pages_and_columns_are_sized(exported) -> None:  # type: ignore[no-untyped-def]
+    table = Document(str(exported[1])).tables[0]
+    assert all("w:cantSplit" in r._tr.xml for r in table.rows)
+    widths = [c.width for c in table.rows[1].cells]
+    assert widths[0] < widths[1] and widths[0] is not None  # Date is the narrow column
+
+
 def test_t2_conflict_rows_are_red_with_one_label(exported) -> None:  # type: ignore[no-untyped-def]
     table = Document(str(exported[1])).tables[0]
     red = [r for r in table.rows if f'w:fill="{CONFLICT_FILL}"' in r.cells[0]._tc.xml]
