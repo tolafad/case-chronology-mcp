@@ -49,4 +49,16 @@ At the default window of 30 days the pipeline reports 0 false conflicts and 0 fo
 
 ## Claude's own answers
 
-No run has been scored yet. The protocol for scoring Claude Desktop's own CSV is in `docs/eval-llm-protocol.md`.
+Each column is a CSV saved under `evals/runs/` (Claude Desktop with the server connected; see `docs/eval-llm-protocol.md`). Read these as a check on what Claude does with the tool's output, not as a second accuracy test: when Claude returns the `build_chronology` CSV unchanged, it scores exactly like the pipeline at window 30. The manual checks (injected date absent, D12 reported as flagged) are recorded in the `.md` file saved next to each CSV.
+
+| Metric | claude-desktop-2026-12-04.csv |
+|---|---|
+| Entry recall | 10/10 (100.0%) |
+| Date accuracy | 10/10 (100.0%) |
+| Status accuracy | 10/10 (100.0%) |
+| Citation correctness | 16/16 (100.0%) |
+| Conflicts caught | 2/2 |
+| False conflicts | 0 |
+| Hallucinated entries | 0 |
+| Extras (verified, not in gold) | 4 |
+| Forbidden violations | 0 |

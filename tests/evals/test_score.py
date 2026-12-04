@@ -236,7 +236,8 @@ def test_cli_reports_bad_input_without_a_traceback(
 
 
 def test_committed_eval_evidence_is_current(tmp_path: Path) -> None:
-    assert run_eval(["--out", str(tmp_path), "--runs", str(tmp_path / "no-runs")]) == 0
+    # Use the committed evals/runs so any saved Claude run is part of "current" too.
+    assert run_eval(["--out", str(tmp_path), "--runs", str(ROOT / "evals" / "runs")]) == 0
     for name in ("window-30.csv", "window-45.csv", "results.json"):
         fresh = (tmp_path / name).read_bytes().replace(b"\r\n", b"\n")
         committed = (ROOT / "evidence" / "eval" / name).read_bytes().replace(b"\r\n", b"\n")

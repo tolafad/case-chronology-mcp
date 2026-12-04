@@ -43,8 +43,7 @@ _Last updated: 2026-12-03._
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
 - Review Ticket 11, then say "push".
-- Score Claude's own answer per docs/eval-llm-protocol.md (save evals/runs/claude-desktop-<date>.csv and
-  .md), then tell me so I can rerun scripts/run_eval.py and build_eval_report.py and commit it.
+- (done 2026-12-04) Claude Desktop run scored: evals/runs/claude-desktop-2026-12-04.{csv,md}; 10/10, same as pipeline (tool CSV passed through).
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)

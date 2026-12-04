@@ -19,7 +19,7 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Done (Desktop review recorded below) |
 | 09 | `person_timeline` | Done |
 | 10 | `export_chronology_docx` | Done |
-| 11 | Evals: gold set, scorer, results table | Done (Claude's own run pending) |
+| 11 | Evals: gold set, scorer, results table | Done |
 | 12 | README, RUNBOOK, Mermaid diagram, demo prep | Not started |
 | 13 | HTTP transport with bearer/OAuth auth | Not started |
 | 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |

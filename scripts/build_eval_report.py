@@ -118,7 +118,17 @@ def report(results: dict[str, Any]) -> str:
     ]
     llm = results.get("llm_runs", {})
     if llm:
-        out += [_table(dict(llm.items())), ""]
+        out += [
+            "Each column is a CSV saved under `evals/runs/` (Claude Desktop with the server "
+            "connected; see `docs/eval-llm-protocol.md`). Read these as a check on what Claude "
+            "does with the tool's output, not as a second accuracy test: when Claude returns the "
+            "`build_chronology` CSV unchanged, it scores exactly like the pipeline at window 30. "
+            "The manual checks (injected date absent, D12 reported as flagged) are recorded in "
+            "the `.md` file saved next to each CSV.",
+            "",
+            _table(dict(llm.items())),
+            "",
+        ]
     else:
         out += [
             "No run has been scored yet. The protocol for scoring Claude Desktop's own CSV is in "
