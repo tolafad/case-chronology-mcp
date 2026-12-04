@@ -135,6 +135,10 @@ see [RUNBOOK.md](RUNBOOK.md).
 | `CASE_MATCH_WINDOW_DAYS` | `30` | 0..365 |
 | `CASE_NAME_MATCH_THRESHOLD` | `88` | 50..100 |
 | `CASE_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`; logs go to stderr only |
+| `CASE_TRANSPORT` | `stdio` | `stdio` or `http` (HTTP needs the token hash below; see [RUNBOOK](RUNBOOK.md)) |
+| `CASE_HTTP_HOST` / `CASE_HTTP_PORT` | `127.0.0.1` / `8765` | HTTP only; binding to `0.0.0.0` logs a warning |
+| `CASE_AUTH_TOKEN_SHA256` | none | HTTP only, required: hex SHA-256 of the bearer token (`scripts/make_token.py`) |
+| `CASE_ALLOWED_ORIGINS` / `CASE_ALLOWED_HOSTS` | empty | HTTP only: comma-separated extra Origin and Host values to accept |
 
 ## Example output
 
@@ -243,7 +247,7 @@ In short: tools take document ids, never paths, and resolve them through a start
 path guard; symlinks, hidden files and oversized files are refused; the server is read-only unless
 write mode is switched on; every call is audit-logged and the log never holds document text; the
 client never sees a path or a stack trace; CSV output is guarded against spreadsheet formulas;
-prompt injection is mitigated, not solved. Dependencies are pinned in `uv.lock` and checked by
+prompt injection is mitigated, not solved; the optional HTTP transport refuses every request without a bearer token. Dependencies are pinned in `uv.lock` and checked by
 `pip-audit` and `bandit` in CI. To report a vulnerability, see SECURITY.md.
 
 ## Decisions
@@ -262,6 +266,7 @@ and [docs/adr/](docs/adr/).
 | [006](docs/adr/006-ports-and-adapters-layout.md) | 2026-12-03 | Layered layout: pure `domain/`, I/O in `infra/`, MCP only in `server.py`, enforced by a test | Accepted |
 | [007](docs/adr/007-type-specific-match-evidence.md) | 2026-12-03 | Same-event matching uses type-specific evidence (amount for transfers, sender for communications, people overlap coefficient otherwise); amends ADR-002 | Accepted |
 | [008](docs/adr/008-extraction-units.md) | 2026-12-03 | Extract from key: value record blocks and prose paragraphs; date label sets type; relative dates unresolved | Accepted |
+| [009](docs/adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport with a bearer token checked by hash (own ASGI middleware, SDK Host/Origin checks); the OAuth 2.1 path is documented, not built | Accepted |
 <!-- sync:decisions:end -->
 
 ## Limitations and next steps
@@ -284,9 +289,14 @@ Known limits, each stated rather than hidden:
   threshold ([docs/evaluation-report.md](docs/evaluation-report.md)). The sample case was written
   alongside the pipeline, so the 100% there is a regression guard, not an accuracy claim.
 
-Next steps: HTTP transport with OAuth, a Microsoft Graph connector (OneDrive and SharePoint), and a
-TypeScript version of one tool (Tickets 13 to 15, not started). An Asset-Tracing MCP Server is a
-natural follow-on project.
+- **HTTP transport is single-secret.** The optional HTTP mode (RUNBOOK, ADR-009) checks one shared
+  bearer token by hash. It gives no per-user identity, expiry or scopes, and it has no TLS of its
+  own: use a loopback address or a TLS-terminating proxy. OAuth 2.1 with an identity provider such
+  as Microsoft Entra ID is described in ADR-009 and not built.
+
+Next steps: OAuth for the HTTP transport, a Microsoft Graph connector (OneDrive and SharePoint),
+and a TypeScript version of one tool (Tickets 14 and 15, not started). An Asset-Tracing MCP Server
+is a natural follow-on project.
 
 ## Project status
 
@@ -305,7 +315,7 @@ natural follow-on project.
 | 10 | `export_chronology_docx` | Done |
 | 11 | Evals: gold set, scorer, results table | Done |
 | 12 | README, RUNBOOK, SECURITY, docs checks | Done |
-| 13 | HTTP transport with bearer/OAuth auth | Not started |
+| 13 | Optional HTTP transport with bearer-token auth (OAuth path in ADR-009) | Done |
 | 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |
 | 15 | TypeScript version of one tool | Not started |
 

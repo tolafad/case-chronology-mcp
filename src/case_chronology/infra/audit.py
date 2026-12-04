@@ -29,9 +29,13 @@ def utc_now() -> datetime:
 class AuditLog:
     """Thread-safe appender. Fails closed: a write error raises CaseError INTERNAL."""
 
-    def __init__(self, path: Path, clock: Callable[[], datetime] = utc_now) -> None:
+    def __init__(
+        self, path: Path, clock: Callable[[], datetime] = utc_now, client: str = "stdio"
+    ) -> None:
         self._path = path
         self._clock = clock
+        # Who is calling: "stdio" or "bearer:<first 8 chars of the token hash>" (never the token).
+        self.client = client
         self._lock = threading.Lock()
 
     def now_iso(self) -> str:
@@ -99,6 +103,7 @@ def audited(tool_name: str, audit_log: AuditLog) -> Callable[[Callable[..., Any]
                 {
                     "ts": audit_log.now_iso(),
                     "tool": tool_name,
+                    "client": audit_log.client,
                     "args": sanitise_args(bound_args),
                     "outcome": "error" if exc is not None else "ok",
                     "duration_ms": round((time.perf_counter() - start) * 1000),

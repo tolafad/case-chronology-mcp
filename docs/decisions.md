@@ -12,5 +12,6 @@ One line per decision; detail in `docs/adr/`. Newest last.
 | [006](adr/006-ports-and-adapters-layout.md) | 2026-12-03 | Layered layout: pure `domain/`, I/O in `infra/`, MCP only in `server.py`, enforced by a test | Accepted |
 | [007](adr/007-type-specific-match-evidence.md) | 2026-12-03 | Same-event matching uses type-specific evidence (amount for transfers, sender for communications, people overlap coefficient otherwise); amends ADR-002 | Accepted |
 | [008](adr/008-extraction-units.md) | 2026-12-03 | Extract from key: value record blocks and prose paragraphs; date label sets type; relative dates unresolved | Accepted |
+| [009](adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport with a bearer token checked by hash (own ASGI middleware, SDK Host/Origin checks); the OAuth 2.1 path is documented, not built | Accepted |
 
 ADR-002 and ADR-004 were amended on 2026-12-03 (window sensitivity note; injection detector).

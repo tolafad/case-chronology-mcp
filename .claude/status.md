@@ -38,14 +38,18 @@ _Last updated: 2026-12-03._
 - Ticket 12: README rewrite, RUNBOOK.md, SECURITY.md (threat model with test references),
   scripts/audit_sample.py (evidence/audit-sample.jsonl),
   scripts/sync_readme_examples.py, scripts/check_docs.py (in CI). Pushed.
+- Ticket 13: optional HTTP transport (infra/http_auth.py bearer-by-hash middleware, SDK Host/Origin checks,
+  CASE_TRANSPORT/HTTP_HOST/HTTP_PORT/AUTH_TOKEN_SHA256/ALLOWED_ORIGINS/ALLOWED_HOSTS, audit `client` field,
+  scripts/make_token.py, ADR-009 with the OAuth path, RUNBOOK section 6). Committed locally; not pushed.
 
 ## Next
-- Tickets 13-15 (HTTP transport + OAuth, Microsoft Graph, TypeScript tool). Not started; start only when asked.
+- Tickets 14 (Microsoft Graph connector) and 15 (TypeScript tool). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
 
 - Check the Mermaid diagram renders on GitHub (not checked locally).
+- Optional: try the HTTP mode with Claude Code (RUNBOOK section 6); only a local smoke test with curl-style requests was run.
 - Fill the TODO escalation contacts in RUNBOOK.md; enable private vulnerability reporting in the repo settings (SECURITY.md points at it).
 - This machine: the venv python.exe launcher is blocked by Application Control (uv run fails); checks were run with the base interpreter.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.

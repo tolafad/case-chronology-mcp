@@ -14,9 +14,10 @@ from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ResourceError, ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 
-from case_chronology.config import Settings
+from case_chronology.config import WILDCARD_HOSTS, Settings
 from case_chronology.domain.chronology.builder import build_case_chronology
 from case_chronology.domain.chronology.person import person_timeline as build_person_timeline
 from case_chronology.domain.chronology.person import resolve_person
@@ -33,6 +34,7 @@ from case_chronology.domain.text import join_pages, paginate
 from case_chronology.infra.audit import AuditLog, audited, utc_now
 from case_chronology.infra.cast_loader import load_cast
 from case_chronology.infra.export_docx import export
+from case_chronology.infra.http_auth import BearerAuthMiddleware, client_label
 from case_chronology.infra.logging_setup import configure_logging
 from case_chronology.infra.store import LocalDocumentSource
 
@@ -64,10 +66,17 @@ def configure(settings: Settings, clock: Callable[[], datetime] = utc_now) -> Ap
         settings=settings,
         source=LocalDocumentSource(settings),
         cast=load_cast(settings.root),
-        audit_log=AuditLog(settings.audit_log),
+        audit_log=AuditLog(settings.audit_log, client=_client_label(settings)),
         clock=clock,
     )
     return _context
+
+
+def _client_label(settings: Settings) -> str:
+    """Audit `client`: "stdio", or a short handle for the bearer token over HTTP."""
+    if settings.transport == "http" and settings.auth_token_sha256 is not None:
+        return client_label(settings.auth_token_sha256)
+    return "stdio"
 
 
 def _ctx() -> AppContext:
@@ -355,12 +364,56 @@ def draft_chronology(
     return draft_chronology_prompt(matter_name, focus_person)
 
 
+def build_http_app(settings: Settings) -> BearerAuthMiddleware:
+    """The streamable-HTTP app wrapped in the bearer check (ADR-009).
+
+    Order matters: the bearer check is outermost, so an unauthenticated request learns nothing,
+    not even whether its Host or Origin would have been accepted. Inside, the SDK's transport
+    security rejects an unlisted Host (421) or Origin (403): the DNS-rebinding defence.
+    """
+    if settings.auth_token_sha256 is None:  # Settings already enforces this; keep the type honest
+        raise CaseError("INTERNAL", "HTTP transport needs a token hash")
+    port = settings.http_port
+    # Loopback names are always allowed (a browser-less local client uses one of them).
+    hosts = [f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}", *settings.allowed_hosts]
+    if settings.http_host not in WILDCARD_HOSTS:
+        hosts.append(f"{settings.http_host}:{port}")
+    mcp.settings.host, mcp.settings.port = settings.http_host, port
+    mcp.settings.transport_security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=hosts,
+        allowed_origins=list(settings.allowed_origins),
+    )
+    # The SDK lets one session manager run once, so each app gets a fresh one (tests build several).
+    mcp._session_manager = None  # noqa: SLF001
+    return BearerAuthMiddleware(mcp.streamable_http_app(), settings.auth_token_sha256)
+
+
+def _run_http(settings: Settings) -> None:
+    import uvicorn  # a dependency of mcp; only needed for this transport
+
+    if settings.http_host in WILDCARD_HOSTS:
+        log.warning("HTTP transport is bound to every network interface (%s)", settings.http_host)
+    app = build_http_app(settings)
+    # access_log off: the audit log is the record, and request lines are not needed twice.
+    uvicorn.run(
+        app,
+        host=settings.http_host,
+        port=settings.http_port,
+        log_level=settings.log_level.lower(),
+        access_log=False,
+    )
+
+
 def main() -> None:
-    """Run over stdio. stdout is the protocol channel: never print() anywhere."""
+    """Run over stdio (default) or HTTP. stdout is the stdio protocol channel: never print()."""
     settings = Settings()
     configure_logging(settings.log_level)
     configure(settings)
-    mcp.run(transport="stdio")
+    if settings.transport == "http":
+        _run_http(settings)
+    else:
+        mcp.run(transport="stdio")
 
 
 if __name__ == "__main__":

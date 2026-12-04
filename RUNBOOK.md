@@ -36,6 +36,12 @@ the full file). Use absolute paths.
 | `CASE_MATCH_WINDOW_DAYS` | `30` | `45` | How far apart two dates may be and still be treated as the same event (0 to 365). A wider window finds more disagreements and raises more false alarms |
 | `CASE_NAME_MATCH_THRESHOLD` | `88` | `90` | How close a spelling must be to a name on the cast list (50 to 100) |
 | `CASE_LOG_LEVEL` | `INFO` | `WARNING` | Detail written to the client's MCP log (not the audit log) |
+| `CASE_TRANSPORT` | `stdio` | `http` | `stdio` (Claude starts the server itself) or `http` (a service that clients connect to; section 6) |
+| `CASE_HTTP_HOST` | `127.0.0.1` | `127.0.0.1` | HTTP only. The address to listen on. `0.0.0.0` means every network interface and logs a warning |
+| `CASE_HTTP_PORT` | `8765` | `8765` | HTTP only (1 to 65535) |
+| `CASE_AUTH_TOKEN_SHA256` | none | `9f86d0...` (64 hex characters) | HTTP only, **required**: the SHA-256 of the access token. The server never stores the token itself |
+| `CASE_ALLOWED_ORIGINS` | empty | `https://app.example.test` | HTTP only: comma-separated web origins allowed to call the server. Leave empty unless a browser app needs it |
+| `CASE_ALLOWED_HOSTS` | empty | `cases.example.test:8765` | HTTP only: comma-separated extra host names (with port) clients use to reach the server |
 
 The case folder needs a `cast.yaml` listing the people and organisations (see `sample_case/cast.yaml`).
 Only top-level `.txt`, `.md` and `.pdf` files are read.
@@ -59,18 +65,19 @@ One JSON line per tool call, appended to `CASE_AUDIT_LOG`. It never contains doc
 |---|---|
 | `ts` | When, in UTC |
 | `tool` | Which tool ran (`case://index` is the resource read) |
+| `client` | `stdio`, or over HTTP `bearer:` plus the first 8 characters of the token's hash (identifies which token was used; the token itself is never logged) |
 | `args` | The request's arguments, shortened. Document ids and search words appear; document text never does |
 | `outcome` | `ok` or `error` |
 | `duration_ms` | How long the call took |
 | `result_count` | How many items came back, where that applies |
-| `error_code` | Empty when `ok`; otherwise one of the codes in section 6 |
+| `error_code` | Empty when `ok`; otherwise one of the codes in section 7 |
 
 A real sample, generated from the sample case (a successful search and a refused read):
 
 <!-- sync:audit-sample:start -->
 ```json
-{"ts":"2026-12-04T00:51:37.874165+00:00","tool":"search_documents","args":{"query":"Kestrel invoice","max_results":5},"outcome":"ok","duration_ms":2,"result_count":5,"error_code":null}
-{"ts":"2026-12-04T00:51:37.864803+00:00","tool":"read_document","args":{"doc_id":"no_such_doc","page":1,"page_chars":4000},"outcome":"error","duration_ms":0,"result_count":null,"error_code":"DOC_NOT_FOUND"}
+{"ts":"2026-12-04T01:04:19.285939+00:00","tool":"search_documents","client":"stdio","args":{"query":"Kestrel invoice","max_results":5},"outcome":"ok","duration_ms":4,"result_count":5,"error_code":null}
+{"ts":"2026-12-04T01:04:19.280511+00:00","tool":"read_document","client":"stdio","args":{"doc_id":"no_such_doc","page":1,"page_chars":4000},"outcome":"error","duration_ms":0,"result_count":null,"error_code":"DOC_NOT_FOUND"}
 ```
 <!-- sync:audit-sample:end -->
 
@@ -111,7 +118,50 @@ Off by default. To allow it:
 
 If the output folder is missing, or inside the case folder, the server refuses to start.
 
-## 6. Common errors
+## 6. Running over HTTP
+
+Optional. The normal setup (sections 3 to 5) needs none of this: Claude starts the server itself and
+nothing listens on the network. Use HTTP only when a service must stay running and several Claude
+clients connect to it. There is no unauthenticated HTTP mode: the server will not start without a
+token hash.
+
+1. **Make a token.** In the repository folder run `uv run python scripts/make_token.py`. It prints
+   `TOKEN=...` and `CASE_AUTH_TOKEN_SHA256=...`. Give the token to the people who need it, over a
+   safe channel; it is shown once and never stored by the server.
+2. **Set the hash** (not the token) and the transport, then start:
+
+   ```powershell
+   $env:CASE_ROOT = "C:\Cases\Brightwater\documents"
+   $env:CASE_TRANSPORT = "http"
+   $env:CASE_AUTH_TOKEN_SHA256 = "<the 64 hex characters printed above>"
+   uv run python -m case_chronology.server
+   ```
+
+   It listens on `127.0.0.1:8765` (this computer only). Stop it with Ctrl+C or by ending the service.
+3. **Connect Claude Code** (header syntax checked with `claude mcp add --help`):
+
+   ```powershell
+   claude mcp add case-chronology --transport http http://127.0.0.1:8765/mcp `
+     --header "Authorization: Bearer <the token>"
+   ```
+
+   Claude Desktop's own config file starts local programs only; how it reaches an HTTP server
+   depends on the app version and is not covered here.
+4. **Rotate the token** by running `make_token.py` again and replacing the hash. The old token stops
+   working at the next restart.
+
+Rules to keep:
+
+- **Stay on `127.0.0.1` unless you must not.** `CASE_HTTP_HOST=0.0.0.0` exposes the server to the
+  whole network, and the server logs a warning. The server has no TLS: for anything beyond this
+  computer, put it behind a proxy that provides HTTPS, or the token travels in clear text.
+- A client that connects by a name other than `127.0.0.1` or `localhost` needs that name (with
+  port) in `CASE_ALLOWED_HOSTS`, or the server answers `421`.
+- Browser pages are refused (`403`) unless their origin is in `CASE_ALLOWED_ORIGINS`.
+- Every call is audit-logged with `client` set to `bearer:` and the first 8 characters of the
+  hash, so you can tell which token was used. Treat the token like a password.
+
+## 7. Common errors
 
 | What the user sees | Cause | Fix |
 |---|---|---|
@@ -125,18 +175,22 @@ If the output folder is missing, or inside the case folder, the server refuses t
 | `WRITE_DISABLED` | Word export asked for while `CASE_ALLOW_WRITE` is not `true` | This is the safe default. See section 5 if the export is wanted |
 | `INTERNAL: audit log unavailable` | The server could not write to `CASE_AUDIT_LOG`, so it refuses to answer (by design) | Make the path writable, check disk space and permissions, then retry |
 | `INTERNAL: output directory unavailable` or `could not create the export file` | The export folder disappeared or is read-only | Check the folder and permissions |
+| HTTP: `401` and nothing else | Missing, wrong or malformed token. The server never says which | Check the client sends `Authorization: Bearer <token>` with the token that matches the configured hash; make a new pair if unsure (section 6) |
+| HTTP: `403` | The request came from a web page whose origin is not in `CASE_ALLOWED_ORIGINS` | Add the origin only if that page is meant to use the server |
+| HTTP: `421` | The client reached the server by a host name that is not allowed | Add `name:port` to `CASE_ALLOWED_HOSTS`, or connect by `127.0.0.1` |
+| Server fails at start, MCP log says `auth_token_sha256 is required` | `CASE_TRANSPORT=http` without `CASE_AUTH_TOKEN_SHA256` (by design) | Set the hash (section 6) |
 | `INTERNAL: unexpected error` | A bug. The detail is in the MCP log, not shown to the user | Collect the MCP log and escalate (below) |
 
 Where is the MCP log? Claude Desktop keeps it under `%APPDATA%\Claude\logs\` (the exact file name
 is unconfirmed). It holds the server's messages, never document text.
 
-## 7. Upgrade
+## 8. Upgrade
 
 1. Quit Claude Desktop.
 2. In the repository folder: `git pull`, then `uv sync`, then `uv run pytest -q` (expect "passed").
 3. Start Claude Desktop and confirm the tools list. The audit log and settings carry over.
 
-## 8. Escalation
+## 9. Escalation
 
 | Issue | Contact |
 |---|---|

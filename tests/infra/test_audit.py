@@ -26,7 +26,7 @@ def test_sync_call_records_all_fields(tmp_path: Path) -> None:
     assert tool(doc_type="email") == ["a", "b"]
     (rec,) = _lines(log_path)
     assert set(rec) == {
-        "ts", "tool", "args", "outcome", "duration_ms", "result_count", "error_code"
+        "ts", "tool", "client", "args", "outcome", "duration_ms", "result_count", "error_code"
     }  # fmt: skip
     assert rec["ts"] == "2024-05-01T12:00:00+00:00"
     assert rec["tool"] == "list_documents"

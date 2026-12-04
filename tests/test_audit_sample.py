@@ -12,7 +12,7 @@ from case_chronology.infra.store import LocalDocumentSource
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "evidence" / "audit-sample.jsonl"
-FIELDS = {"ts", "tool", "args", "outcome", "duration_ms", "result_count", "error_code"}
+FIELDS = {"ts", "tool", "client", "args", "outcome", "duration_ms", "result_count", "error_code"}
 
 
 def sample_texts() -> list[str]:
