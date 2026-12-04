@@ -3,12 +3,18 @@
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Addresses that mean "every interface". The server only compares against these to warn; it never
 # binds to them by default, so both scanners' "binds to all interfaces" rules are false alarms here.
 WILDCARD_HOSTS = ("0.0.0.0", "::", "")  # noqa: S104  # nosec B104
+
+
+# A tenant is a GUID or a domain name; ids are letters, digits and a few separators. Both end up in
+# URLs, so anything else (slashes, spaces, "?") is refused at startup.
+_HOST_LIKE = r"^[A-Za-z0-9.-]{1,255}$"
+_GRAPH_ID = r"^[A-Za-z0-9!_=.-]{1,256}$"
 
 
 def _split_list(value: object) -> object:
@@ -41,6 +47,45 @@ class Settings(BaseSettings):
     # NoDecode: keep the raw string so _split_list can read "a,b" (the default is JSON only).
     allowed_origins: Annotated[list[str], NoDecode] = []
     allowed_hosts: Annotated[list[str], NoDecode] = []
+
+    # Document source (ADR-010). "local" reads CASE_ROOT; "graph" reads one SharePoint/OneDrive
+    # folder. CASE_ROOT is still required with "graph": cast.yaml is read from it (a local
+    # config folder), and exports must stay outside it.
+    source: Literal["local", "graph"] = "local"
+    graph_tenant_id: Annotated[str, Field(pattern=_HOST_LIKE)] | None = None
+    graph_client_id: Annotated[str, Field(pattern=_HOST_LIKE)] | None = None
+    # SecretStr: repr/str show "**********", so a stray log line cannot print the secret.
+    graph_client_secret: SecretStr | None = None
+    graph_certificate_path: Path | None = None
+    graph_certificate_thumbprint: Annotated[str, Field(pattern=r"^[0-9a-fA-F]{40,64}$")] | None = (
+        None
+    )
+    # Ids are interpolated into URLs, so only characters Graph ids use are accepted.
+    graph_drive_id: Annotated[str, Field(pattern=_GRAPH_ID)] | None = None
+    graph_folder_item_id: Annotated[str, Field(pattern=_GRAPH_ID)] | None = None
+
+    @model_validator(mode="after")
+    def _graph_needs_its_settings(self) -> Self:
+        if self.source != "graph":
+            return self
+        # Each message names the variable (never a value) so the fix is obvious.
+        for env_name, value in (
+            ("CASE_GRAPH_TENANT_ID", self.graph_tenant_id),
+            ("CASE_GRAPH_CLIENT_ID", self.graph_client_id),
+            ("CASE_GRAPH_DRIVE_ID", self.graph_drive_id),
+            ("CASE_GRAPH_FOLDER_ITEM_ID", self.graph_folder_item_id),
+        ):
+            if value is None:
+                raise ValueError(f"{env_name} is required when source is graph")
+        has_secret = self.graph_client_secret is not None
+        has_cert = self.graph_certificate_path is not None
+        if has_secret == has_cert:  # neither, or both
+            raise ValueError(
+                "set exactly one of CASE_GRAPH_CLIENT_SECRET or CASE_GRAPH_CERTIFICATE_PATH"
+            )
+        if has_cert and self.graph_certificate_thumbprint is None:
+            raise ValueError("CASE_GRAPH_CERTIFICATE_THUMBPRINT is required with a certificate")
+        return self
 
     @field_validator("allowed_origins", "allowed_hosts", mode="before")
     @classmethod

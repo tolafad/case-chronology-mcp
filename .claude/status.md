@@ -40,10 +40,12 @@ _Last updated: 2026-12-03._
   scripts/sync_readme_examples.py, scripts/check_docs.py (in CI). Pushed.
 - Ticket 13: optional HTTP transport (infra/http_auth.py bearer-by-hash middleware, SDK Host/Origin checks,
   CASE_TRANSPORT/HTTP_HOST/HTTP_PORT/AUTH_TOKEN_SHA256/ALLOWED_ORIGINS/ALLOWED_HOSTS, audit `client` field,
-  scripts/make_token.py, ADR-009 with the OAuth path, RUNBOOK section 6). Committed locally; not pushed.
+  scripts/make_token.py, ADR-009 with the OAuth path, RUNBOOK section 6). Pushed.
+- Ticket 14: read-only Microsoft Graph source (infra/graph_source.py, infra/document_loader.py shared parsing,
+  CASE_SOURCE + CASE_GRAPH_*, msal + httpx, ADR-010, RUNBOOK section 6a). Mocked Graph only; committed locally, not pushed.
 
 ## Next
-- Tickets 14 (Microsoft Graph connector) and 15 (TypeScript tool). Not started; start only when asked.
+- Ticket 15 (TypeScript tool). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
@@ -52,6 +54,7 @@ _Last updated: 2026-12-03._
 - Optional: try the HTTP mode with Claude Code (RUNBOOK section 6); only a local smoke test with curl-style requests was run.
 - Fill the TODO escalation contacts in RUNBOOK.md; enable private vulnerability reporting in the repo settings (SECURITY.md points at it).
 - This machine: the venv python.exe launcher is blocked by Application Control (uv run fails); checks were run with the base interpreter.
+- Optional: live Microsoft 365 developer-tenant run of Ticket 14 (RUNBOOK 6a); save redacted output to evidence/graph-run.txt.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)

@@ -34,6 +34,7 @@ from case_chronology.domain.text import join_pages, paginate
 from case_chronology.infra.audit import AuditLog, audited, utc_now
 from case_chronology.infra.cast_loader import load_cast
 from case_chronology.infra.export_docx import export
+from case_chronology.infra.graph_source import GraphDocumentSource, MsalTokenProvider
 from case_chronology.infra.http_auth import BearerAuthMiddleware, client_label
 from case_chronology.infra.logging_setup import configure_logging
 from case_chronology.infra.store import LocalDocumentSource
@@ -64,12 +65,19 @@ def configure(settings: Settings, clock: Callable[[], datetime] = utc_now) -> Ap
     global _context  # noqa: PLW0603 - deliberate single composition root
     _context = AppContext(
         settings=settings,
-        source=LocalDocumentSource(settings),
+        source=_build_source(settings),
         cast=load_cast(settings.root),
         audit_log=AuditLog(settings.audit_log, client=_client_label(settings)),
         clock=clock,
     )
     return _context
+
+
+def _build_source(settings: Settings) -> DocumentSource:
+    """CASE_SOURCE picks the adapter; everything after this sees only the port."""
+    if settings.source == "graph":
+        return GraphDocumentSource(settings, MsalTokenProvider(settings))
+    return LocalDocumentSource(settings)
 
 
 def _client_label(settings: Settings) -> str:

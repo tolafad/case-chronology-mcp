@@ -139,6 +139,11 @@ see [RUNBOOK.md](RUNBOOK.md).
 | `CASE_HTTP_HOST` / `CASE_HTTP_PORT` | `127.0.0.1` / `8765` | HTTP only; binding to `0.0.0.0` logs a warning |
 | `CASE_AUTH_TOKEN_SHA256` | none | HTTP only, required: hex SHA-256 of the bearer token (`scripts/make_token.py`) |
 | `CASE_ALLOWED_ORIGINS` / `CASE_ALLOWED_HOSTS` | empty | HTTP only: comma-separated extra Origin and Host values to accept |
+| `CASE_SOURCE` | `local` | `graph` reads one SharePoint/OneDrive folder instead of `CASE_ROOT` (ADR-010; `CASE_ROOT` then only holds `cast.yaml`) |
+| `CASE_GRAPH_TENANT_ID` / `CASE_GRAPH_CLIENT_ID` | none | Graph only, required: the app registration's tenant and client ids |
+| `CASE_GRAPH_DRIVE_ID` / `CASE_GRAPH_FOLDER_ITEM_ID` | none | Graph only, required: the drive and the one folder whose files are served |
+| `CASE_GRAPH_CLIENT_SECRET` | none | Graph only: client secret (masked in logs). Set this or the certificate, not both |
+| `CASE_GRAPH_CERTIFICATE_PATH` / `CASE_GRAPH_CERTIFICATE_THUMBPRINT` | none | Graph only: PEM private key file and its thumbprint (preferred over a secret) |
 
 ## Example output
 
@@ -267,6 +272,7 @@ and [docs/adr/](docs/adr/).
 | [007](docs/adr/007-type-specific-match-evidence.md) | 2026-12-03 | Same-event matching uses type-specific evidence (amount for transfers, sender for communications, people overlap coefficient otherwise); amends ADR-002 | Accepted |
 | [008](docs/adr/008-extraction-units.md) | 2026-12-03 | Extract from key: value record blocks and prose paragraphs; date label sets type; relative dates unresolved | Accepted |
 | [009](docs/adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport with a bearer token checked by hash (own ASGI middleware, SDK Host/Origin checks); the OAuth 2.1 path is documented, not built | Accepted |
+| [010](docs/adr/010-graph-connector.md) | 2026-12-04 | Read-only Microsoft Graph source: app-only, `Sites.Selected`, one folder, re-checked parent on every read, token only to the Graph host | Accepted |
 <!-- sync:decisions:end -->
 
 ## Limitations and next steps
@@ -294,8 +300,8 @@ Known limits, each stated rather than hidden:
   own: use a loopback address or a TLS-terminating proxy. OAuth 2.1 with an identity provider such
   as Microsoft Entra ID is described in ADR-009 and not built.
 
-Next steps: OAuth for the HTTP transport, a Microsoft Graph connector (OneDrive and SharePoint),
-and a TypeScript version of one tool (Tickets 14 and 15, not started). An Asset-Tracing MCP Server
+Next steps: OAuth for the HTTP transport, a live-tenant run of the Microsoft Graph connector,
+and a TypeScript version of one tool (Ticket 15, not started). An Asset-Tracing MCP Server
 is a natural follow-on project.
 
 ## Project status
@@ -316,6 +322,7 @@ is a natural follow-on project.
 | 11 | Evals: gold set, scorer, results table | Done |
 | 12 | README, RUNBOOK, SECURITY, docs checks | Done |
 | 13 | Optional HTTP transport with bearer-token auth (OAuth path in ADR-009) | Done |
+| 14 | Read-only Microsoft Graph document source (SharePoint/OneDrive), ADR-010 | Done (mocked Graph; no live-tenant run) |
 | 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |
 | 15 | TypeScript version of one tool | Not started |
 

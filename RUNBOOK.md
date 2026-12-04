@@ -42,6 +42,14 @@ the full file). Use absolute paths.
 | `CASE_AUTH_TOKEN_SHA256` | none | `9f86d0...` (64 hex characters) | HTTP only, **required**: the SHA-256 of the access token. The server never stores the token itself |
 | `CASE_ALLOWED_ORIGINS` | empty | `https://app.example.test` | HTTP only: comma-separated web origins allowed to call the server. Leave empty unless a browser app needs it |
 | `CASE_ALLOWED_HOSTS` | empty | `cases.example.test:8765` | HTTP only: comma-separated extra host names (with port) clients use to reach the server |
+| `CASE_SOURCE` | `local` | `graph` | `graph` serves one SharePoint/OneDrive folder (section 6a). `CASE_ROOT` is still required: it holds `cast.yaml` |
+| `CASE_GRAPH_TENANT_ID` | none | `contoso.onmicrosoft.com` | Graph only, required: the Entra ID tenant |
+| `CASE_GRAPH_CLIENT_ID` | none | `00000000-...` | Graph only, required: the app registration's application (client) id |
+| `CASE_GRAPH_DRIVE_ID` | none | `b!AbC...` | Graph only, required: the document library's drive id |
+| `CASE_GRAPH_FOLDER_ITEM_ID` | none | `01ABC...` | Graph only, required: the folder whose files (not sub-folders) are served |
+| `CASE_GRAPH_CLIENT_SECRET` | none | (a secret) | Graph only: set this **or** a certificate. Never put it in a file in the repo |
+| `CASE_GRAPH_CERTIFICATE_PATH` | none | `C:\keys\case.pem` | Graph only: PEM private key (preferred over a secret) |
+| `CASE_GRAPH_CERTIFICATE_THUMBPRINT` | none | `A1B2...` (40+ hex) | Graph only: thumbprint of the matching certificate uploaded to the app registration |
 
 The case folder needs a `cast.yaml` listing the people and organisations (see `sample_case/cast.yaml`).
 Only top-level `.txt`, `.md` and `.pdf` files are read.
@@ -160,6 +168,39 @@ Rules to keep:
 - Browser pages are refused (`403`) unless their origin is in `CASE_ALLOWED_ORIGINS`.
 - Every call is audit-logged with `client` set to `bearer:` and the first 8 characters of the
   hash, so you can tell which token was used. Treat the token like a password.
+
+## 6a. Connecting to SharePoint or OneDrive (Microsoft Graph)
+
+Read-only, one folder, app-only access (ADR-010). Written from Microsoft's documentation and
+tested against a mocked Graph only; **no live-tenant run has been made**, so expect to adjust a step.
+
+1. **Register an app** in Microsoft Entra ID (App registrations, New registration, single tenant).
+   Note the *Application (client) ID* and *Directory (tenant) ID*.
+2. **Add the permission** under API permissions, Microsoft Graph, *Application permissions*:
+   `Sites.Selected`. Do **not** add `Files.Read.All` or `Sites.Read.All`. A tenant admin must
+   grant admin consent.
+3. **Grant the app one site** (nothing is readable until you do). A tenant admin, or an app that
+   holds `Sites.FullControl.All`, calls `POST https://graph.microsoft.com/v1.0/sites/{site-id}/permissions`
+   with `{"roles": ["read"], "grantedToIdentities": [{"application": {"id": "<client id>", "displayName": "case-chronology"}}]}`.
+   Use the `read` role. (PnP PowerShell's `Grant-PnPAzureADAppSitePermission` does the same.)
+4. **Credential:** upload a certificate to the app and keep the private key outside the repo
+   (preferred), or create a client secret. Set exactly one of `CASE_GRAPH_CERTIFICATE_PATH` (+
+   `CASE_GRAPH_CERTIFICATE_THUMBPRINT`) or `CASE_GRAPH_CLIENT_SECRET`.
+5. **Find the ids** with Graph Explorer as an admin: the drive id from `GET /sites/{site-id}/drives`,
+   the folder id from `GET /drives/{drive-id}/root:/Path/To/Folder`.
+6. **Set the variables** and start the server:
+
+```powershell
+$env:CASE_SOURCE="graph"; $env:CASE_ROOT="C:\cases\config"   # folder holding cast.yaml
+$env:CASE_GRAPH_TENANT_ID="contoso.onmicrosoft.com"; $env:CASE_GRAPH_CLIENT_ID="<client id>"
+$env:CASE_GRAPH_DRIVE_ID="<drive id>"; $env:CASE_GRAPH_FOLDER_ITEM_ID="<folder item id>"
+$env:CASE_GRAPH_CERTIFICATE_PATH="C:\keys\case.pem"; $env:CASE_GRAPH_CERTIFICATE_THUMBPRINT="<thumbprint>"
+uv run python -m case_chronology.server
+```
+
+A missing variable stops startup and names it. If every call returns
+`INTERNAL: document source unavailable`, read stderr: it logs the HTTP status or the Entra error
+code (never the secret). `401`/`403` usually means consent or the site grant (step 2 or 3) is missing.
 
 ## 7. Common errors
 
