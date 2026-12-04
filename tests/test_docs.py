@@ -48,12 +48,7 @@ def test_status_table_has_every_ticket() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for number in ("01", "01b", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"):
         assert any(r.startswith(f"| {number} |") for r in readme.splitlines()), number
-    assert "| 12 | README, RUNBOOK, SECURITY, demo prep | Done" in readme
-
-
-def test_the_demo_link_is_still_a_visible_todo() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "**Demo video:** TODO: link" in readme
+    assert "| 12 | README, RUNBOOK, SECURITY, docs checks | Done |" in readme
 
 
 # ------------------------------------------------------------------ check_docs on small trees

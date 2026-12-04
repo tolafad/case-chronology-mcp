@@ -36,17 +36,16 @@ _Last updated: 2026-12-03._
   scripts/build_eval_report.py, docs/evaluation-report.md, docs/eval-llm-protocol.md, README eval
   table; Claude Desktop run scored (evals/runs/). Pushed.
 - Ticket 12: README rewrite, RUNBOOK.md, SECURITY.md (threat model with test references),
-  docs/demo-script.md placeholder, scripts/audit_sample.py (evidence/audit-sample.jsonl),
-  scripts/sync_readme_examples.py, scripts/check_docs.py (in CI). Committed locally; not pushed.
+  scripts/audit_sample.py (evidence/audit-sample.jsonl),
+  scripts/sync_readme_examples.py, scripts/check_docs.py (in CI). Pushed.
 
 ## Next
 - Tickets 13-15 (HTTP transport + OAuth, Microsoft Graph, TypeScript tool). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review Ticket 12, then say "push".
+
 - Check the Mermaid diagram renders on GitHub (not checked locally).
-- Record the demo video and replace "TODO: link" in README; add the script to docs/demo-script.md.
 - Fill the TODO escalation contacts in RUNBOOK.md; enable private vulnerability reporting in the repo settings (SECURITY.md points at it).
 - This machine: the venv python.exe launcher is blocked by Application Control (uv run fails); checks were run with the base interpreter.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
