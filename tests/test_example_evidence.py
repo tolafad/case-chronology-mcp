@@ -18,7 +18,7 @@ def test_committed_evidence_is_current(tmp_path: Path) -> None:
 def test_readme_excerpt_matches_the_evidence() -> None:
     evidence = (ROOT / "evidence" / "example-chronology.md").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    excerpt = readme.split("## Example output")[1].split("## Setup")[0]
+    excerpt = readme.split("## Example output")[1].split("## Evaluation")[0]
     conflict = evidence.split("## Conflicts needing review\n\n")[1].split("\n### ")[0].strip()
     assert conflict in excerpt
 
@@ -26,7 +26,7 @@ def test_readme_excerpt_matches_the_evidence() -> None:
 def test_readme_person_timeline_rows_match_the_evidence() -> None:
     evidence = (ROOT / "evidence" / "example-person-feld.md").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    excerpt = readme.split("## Who knew what, when")[1].split("## Claude Desktop review")[0]
+    excerpt = readme.split("### Who knew what, when")[1].split("### Word export")[0]
     rows = [r for r in excerpt.splitlines() if r.startswith("| ") and "Payment" in r]
     assert len(rows) == 2
     assert all(row in evidence for row in rows)

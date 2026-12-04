@@ -9,7 +9,7 @@ audit-logged.
 ```mermaid
 flowchart LR
     C["Claude Desktop / Code<br/>guided by SKILL.md"] -- "stdio (JSON-RPC)" --> S
-    subgraph MCP server
+    subgraph SRV["MCP server"]
       S["server.py<br/>tools, resource, prompt<br/>(adapter)"]
       A["infra/audit.py<br/>@audited"]
       D["domain/<br/>extraction + chronology<br/>(pure)"]
@@ -49,7 +49,7 @@ annotations, `infra/` ≈ repositories and clients, `config.py` ≈ `@Configurat
 | `extract_events` | `doc_id` | `{events, undated_mentions, warnings}` |
 | `build_chronology` | `doc_ids \| None`, `format` | `{markdown, csv, stats}` (strings only) |
 | `person_timeline` | `person` | entries with the person's role |
-| `export_chronology_docx` | `matter_name`, `doc_ids` | `{path}`, write-gated |
+| `export_chronology_docx` | `matter_name`, `doc_ids` | `{path, entries, conflicts}`, write-gated |
 
 Resource: `case://index` (documents + cast list). Prompt: `draft_chronology(matter_name, focus_person)`.
 
@@ -156,7 +156,7 @@ Output is deterministic. Claude explains CONFLICT and POSSIBLE_DUPLICATE entries
 
 ## Evaluation
 
-`evals/gold.yaml` (about 8 expected entries) and `evals/score.py`, which scores any chronology CSV.
+`evals/gold.yaml` (10 expected entries) and `evals/score.py`, which scores any chronology CSV.
 Metrics: entry recall, date accuracy, citation correctness (quote found in cited doc and contains the
 date text), conflicts caught and false conflicts, hallucinated entries, extras. Results are regenerated
 into `evidence/` and shown in `docs/evaluation-report.md`.

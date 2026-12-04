@@ -31,19 +31,24 @@ _Last updated: 2026-12-03._
 - Ticket 10: export_chronology_docx (infra/export_docx.py, config validation: output_dir exists and
   is outside root, tool, scripts/generate_example_docx.py, evidence/example-chronology.docx).
   Fixed after Tola's Word review (rows no longer split across pages, column widths). Page-2
-  screenshot in README. Committed locally; not pushed.
+  screenshot in README. Pushed.
 - Ticket 11: evals/gold.yaml (10 entries + forbidden), evals/score.py, scripts/run_eval.py,
   scripts/build_eval_report.py, docs/evaluation-report.md, docs/eval-llm-protocol.md, README eval
-  table. Pipeline: 10/10 recall at window 30; window 45 shows the ADR-002 false alarm. Committed
-  locally; not pushed.
+  table; Claude Desktop run scored (evals/runs/). Pushed.
+- Ticket 12: README rewrite, RUNBOOK.md, SECURITY.md (threat model with test references),
+  docs/demo-script.md placeholder, scripts/audit_sample.py (evidence/audit-sample.jsonl),
+  scripts/sync_readme_examples.py, scripts/check_docs.py (in CI). Committed locally; not pushed.
 
 ## Next
-- Ticket 12: README, RUNBOOK, Mermaid diagram, demo prep (planning/tickets/12-docs-runbook.md). Not started; start only when asked.
+- Tickets 13-15 (HTTP transport + OAuth, Microsoft Graph, TypeScript tool). Not started; start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
-- Review Ticket 11, then say "push".
-- (done 2026-12-04) Claude Desktop run scored: evals/runs/claude-desktop-2026-12-04.{csv,md}; 10/10, same as pipeline (tool CSV passed through).
+- Review Ticket 12, then say "push".
+- Check the Mermaid diagram renders on GitHub (not checked locally).
+- Record the demo video and replace "TODO: link" in README; add the script to docs/demo-script.md.
+- Fill the TODO escalation contacts in RUNBOOK.md; enable private vulnerability reporting in the repo settings (SECURITY.md points at it).
+- This machine: the venv python.exe launcher is blocked by Application Control (uv run fails); checks were run with the base interpreter.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)

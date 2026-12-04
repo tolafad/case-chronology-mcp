@@ -1,39 +1,75 @@
 # Case Chronology MCP Server
 
-An MCP server that lets Claude build a dated, cited chronology of events from a folder of case documents.
+An [MCP](https://modelcontextprotocol.io) server that lets Claude read a folder of case documents
+and draft a dated, cited chronology of events for fraud and asset-recovery disputes. In these
+matters the order of events is the case: who moved the money, who knew what and when, and where
+the paperwork disagrees. Building that timeline by hand from emails, minutes, bank notes and
+witness statements is slow, and a wrong or unsourced date can sink a pleading. The server does the
+deterministic part (finding dates, matching the same event across documents, spotting disagreements)
+and gives every entry a verbatim quotation that can be checked. Claude explains the result. A
+lawyer decides.
 
-> **Work in progress** – scaffold only; no tools are implemented yet.
+**Demo video:** TODO: link
 
-## Status
+![Claude Desktop drafting a chronology from the sample case with the skill installed](evidence/ticket-08-claude-desktop-2-with-skill.png)
 
-| Ticket | Description | Status |
-|---|---|---|
-| 01 | Project scaffold, config, models, CI | Done |
-| 01b | Layered layout (domain / infra) + docs structure | Done |
-| 02 | Synthetic sample case + trap map | Done |
-| 03 | CaseStore, path security, audit logging | Done |
-| 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Done |
-| 05 | Date and actor extraction | Done |
-| 06 | `extract_events` tool | Done |
-| 07 | Matcher + `build_chronology` (conflict detection) | Done |
-| 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Done (Desktop review recorded below) |
-| 09 | `person_timeline` | Done |
-| 10 | `export_chronology_docx` | Done |
-| 11 | Evals: gold set, scorer, results table | Done |
-| 12 | README, RUNBOOK, Mermaid diagram, demo prep | Not started |
-| 13 | HTTP transport with bearer/OAuth auth | Not started |
-| 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |
-| 15 | TypeScript version of one tool | Not started |
+*Claude Desktop with the server and the skill, on the fictional sample case (more under
+[Claude Desktop review](#claude-desktop-review-manual-ticket-08)).*
 
-## Documentation
+## Built with lawyers in mind
 
-- [Architecture](docs/architecture.md)
-- [Decisions](docs/decisions.md)
-- [Connecting to Claude](docs/setup-claude.md)
-- [Evaluation report](docs/evaluation-report.md) and the [protocol for scoring Claude's own answer](docs/eval-llm-protocol.md)
-- [Tickets](planning/tickets/)
+- **A human reviews everything.** Every output is headed "draft for lawyer review".
+- **Every entry is cited.** Each one carries a document id, a location and a verbatim quote, and
+  the quote can be checked mechanically against the document (the evaluation does exactly that).
+- **Conflicts are flagged, never resolved.** When sources disagree the entry reads
+  `CONFLICT – needs lawyer review` and shows every version with its citation.
+- **Nothing is merged silently.** Weak matches stay separate as `POSSIBLE_DUPLICATE`, cross-referenced.
+- **Undatable items are listed, not guessed.** Relative dates ("last week") and undated documents
+  go under "Could not be dated".
+- **Documents are evidence, not instructions.** Lines that address an AI system are excluded from
+  the chronology and reported as "Flagged content" (ADR-004). This is mitigated, not solved: see
+  [SECURITY.md](SECURITY.md).
+- **Every tool call is audit-logged without document content.** One JSON line per call, and the
+  server refuses to answer if it cannot write the line.
+- **Read-only by default.** The only write is the Word export, and it is off unless you turn it on.
 
-## Tools
+## How it works
+
+<!-- sync:diagram:start -->
+```mermaid
+flowchart LR
+    C["Claude Desktop / Code<br/>guided by SKILL.md"] -- "stdio (JSON-RPC)" --> S
+    subgraph SRV["MCP server"]
+      S["server.py<br/>tools, resource, prompt<br/>(adapter)"]
+      A["infra/audit.py<br/>@audited"]
+      D["domain/<br/>extraction + chronology<br/>(pure)"]
+      ST["infra/store.py<br/>CaseStore + path guard"]
+      X["infra/export_docx.py<br/>write-gated"]
+    end
+    S --> A
+    S --> D
+    S --> ST
+    S --> X
+    A --> L[("logs/audit.jsonl")]
+    ST -- reads --> F[("case folder<br/>read-only")]
+    X --> O[("output/ .docx<br/>only if CASE_ALLOW_WRITE")]
+```
+<!-- sync:diagram:end -->
+
+<!-- sync:layers:start -->
+| Layer | Folder | Responsibility | May import |
+|---|---|---|---|
+| Adapter | `server.py` | MCP registration, input schemas, error translation, wiring | everything |
+| Domain | `domain/` | Models, errors, date/actor/event extraction, matching, rendering | stdlib, pydantic, rapidfuzz |
+| Infrastructure | `infra/` | File access and path guard, audit log, docx export | `domain/`, `config` |
+| Config | `config.py` | `CASE_` env vars via pydantic-settings | pydantic-settings |
+<!-- sync:layers:end -->
+
+The domain, which decides what counts as the same event and what counts as a conflict, is pure
+Python with no file or network access, so it is fully unit-tested. `tests/test_architecture.py`
+enforces the import rules. Details: [docs/architecture.md](docs/architecture.md).
+
+## Tools, resource and prompt
 
 | Tool | Inputs | Returns |
 |---|---|---|
@@ -45,47 +81,99 @@ An MCP server that lets Claude build a dated, cited chronology of events from a 
 | `person_timeline` | `person` (1..100 chars; name or alias from the cast list) | `{person: {canonical_id, name}, entries, counts: {entries, knew, acted}, markdown}`: every entry naming that person with their role (`sender`, `actor`, `recipient`, `mentioned`), `knew` and `acted` flags; organisations and unknown names are `INVALID_INPUT` |
 | `export_chronology_docx` | `matter_name` (1..120 chars), `doc_ids` (optional list; default all) | `{path, entries, conflicts}`: writes one Word file to `CASE_OUTPUT_DIR` under a generated name. Returns `WRITE_DISABLED` and writes nothing unless `CASE_ALLOW_WRITE=true` |
 
-Prompt `draft_chronology(matter_name, focus_person=None)` asks Claude to build the chronology with these tools.
-The skill `skills/case-chronology/SKILL.md` carries the workflow and the safety rules; setup for
-Claude Desktop and Claude Code is in [docs/setup-claude.md](docs/setup-claude.md).
-
 Resource `case://index`: JSON with every document summary and the cast list.
+Prompt `draft_chronology(matter_name, focus_person=None)` asks Claude to build the chronology with
+these tools. The skill [`skills/case-chronology/SKILL.md`](skills/case-chronology/SKILL.md) carries the
+workflow and the safety rules. The server guarantees the citations, the conflicts and the
+exclusion of injected instructions; the skill only guides Claude's wording.
 
-Errors reach the client as `CODE: message` (`INVALID_INPUT`, `DOC_NOT_FOUND`, `FILE_TOO_LARGE`, `INTERNAL`);
-never a path or stack trace. Every call appends one line to the audit log (no document text).
+Errors reach the client as `CODE: message` (`INVALID_INPUT`, `DOC_NOT_FOUND`, `FILE_TOO_LARGE`,
+`WRITE_DISABLED`, `INTERNAL`); never a path or stack trace. Every tool call and every read of
+`case://index` appends one line to the audit log (no document text).
+
+## Quick start
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/tolafad/case-chronology-mcp
+cd case-chronology-mcp
+uv sync
+uv run pytest -q
+```
+
+Run the server on the fictional sample case (it speaks MCP over stdio, so it waits for a client).
+
+PowerShell:
+
+```powershell
+$env:CASE_ROOT = "C:\path\to\case-chronology-mcp\sample_case"
+uv run python -m case_chronology.server
+```
+
+bash:
+
+```bash
+CASE_ROOT=./sample_case uv run python -m case_chronology.server
+```
+
+To try the tools in a browser instead of Claude, the MCP Inspector (needs Node.js):
+`CASE_ROOT=./sample_case uv run mcp dev src/case_chronology/server.py`.
+
+**Claude Desktop and Claude Code:** step-by-step configuration, with absolute paths and the skill
+install, is in [docs/setup-claude.md](docs/setup-claude.md). For IT staff installing it for others,
+see [RUNBOOK.md](RUNBOOK.md).
+
+### Configuration (environment variables, prefix `CASE_`)
+
+| Variable | Default | Notes |
+|---|---|---|
+| `CASE_ROOT` | required | existing directory of case documents |
+| `CASE_OUTPUT_DIR` | none | required when `CASE_ALLOW_WRITE=true`; must exist and must not be inside `CASE_ROOT` |
+| `CASE_ALLOW_WRITE` | `false` | enables the docx export only |
+| `CASE_AUDIT_LOG` | `./logs/audit.jsonl` | JSON-lines audit log |
+| `CASE_MAX_FILE_MB` | `10` | 1..100 |
+| `CASE_DATE_ORDER` | `DMY` | `DMY` or `MDY` |
+| `CASE_MATCH_WINDOW_DAYS` | `30` | 0..365 |
+| `CASE_NAME_MATCH_THRESHOLD` | `88` | 50..100 |
+| `CASE_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`; logs go to stderr only |
 
 ## Example output
 
-Generated from the synthetic sample case by `scripts/generate_example_chronology.py`
-(full files: [`evidence/example-chronology.md`](evidence/example-chronology.md) and
-[`.csv`](evidence/example-chronology.csv)). The bank's payment advice and a witness statement
+Generated from the synthetic sample case by `scripts/generate_example_chronology.py` and copied
+here by `scripts/sync_readme_examples.py` (full files: [`evidence/example-chronology.md`](evidence/example-chronology.md)
+and [`.csv`](evidence/example-chronology.csv)). The bank's payment advice and a witness statement
 disagree on when the GBP 2.4m transfer happened, so the tool shows both and picks neither:
 
+<!-- sync:conflict:start -->
 ### 14 Mar 2024 vs ≈ 21 Mar 2024 — Payment of GBP 2,400,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI); Payment of GBP 2,400,000.00 `#096bf47d6283`
 
 **CONFLICT – needs lawyer review** (sources disagree on: date)
 
 - **14 Mar 2024** — [D05 p1 L4] “Execution date: 14/03/2024” (date as written: “14/03/2024”)
 - **≈ 21 Mar 2024** — [D06 L45] “7. I processed the GBP 2.4m transfer on or around 21 March 2024 on the instructions of Mr Marcus Feldt.” (date as written: “on or around 21 March 2024”)
+<!-- sync:conflict:end -->
 
-## Who knew what, when
+### Who knew what, when
 
 `person_timeline("Marcus Feld")` (also "Mr Feld", "Feldt", "MF") answers "what did he know, and
 when?". Roles for `sender` and `recipient` come from email and memo headers; `actor` versus
 `mentioned` is a heuristic from where the name sits in the sentence, so treat it as a lead, not a
 finding. `knew` means sender or recipient of a communication, or present at a meeting: it shows
-access, not that the person read or understood it. Generated by the same script as above
+access, not that the person read or understood it. Two rows of the full table
 ([`evidence/example-person-feld.md`](evidence/example-person-feld.md)):
 
+<!-- sync:person-rows:start -->
 | Date | Event | Role | Sources | Status |
 |---|---|---|---|---|
 | 10 Mar 2024 | Email from Priya Raman to Marcus Feld, Helen Carver: Payment to Kestrel - instructions `#b4224d215849` | recipient | [D04 L4] | OK |
 | 14 Mar 2024 vs ≈ 21 Mar 2024 | Payment of GBP 2,400,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI); Payment of GBP 2,400,000.00 `#096bf47d6283` | mentioned | [D05 p1 L4] [D06 L45] | CONFLICT – needs lawyer review |
+<!-- sync:person-rows:end -->
 
 Feld is a recipient of the 10 March payment instruction (`knew` is true), while the payment's date
 is disputed and he is only named in D06 (as "Mr Marcus Feldt"), so `knew` is false for that entry.
 
-## Word export
+### Word export
 
 `export_chronology_docx(matter_name, doc_ids=None)` is the only tool that writes a file, and it is
 off by default (ADR-005). To enable it, set both `CASE_ALLOW_WRITE=true` and `CASE_OUTPUT_DIR` to an
@@ -109,17 +197,21 @@ header row repeated, page footer):
 <!-- eval:start -->
 Pipeline output on the sample case against `evals/gold.yaml` (10 expected entries), regenerated by `scripts/run_eval.py`. The sample case was written alongside the pipeline, so this is a regression guard, not an accuracy estimate: see the [report](docs/evaluation-report.md).
 
-| Metric | Window 30 (default) | Window 45 |
-|---|---|---|
-| Entry recall | 10/10 (100.0%) | 8/10 (80.0%) |
-| Date accuracy | 10/10 (100.0%) | 8/9 (88.9%) |
-| Status accuracy | 10/10 (100.0%) | 7/9 (77.8%) |
-| Citation correctness | 16/16 (100.0%) | 16/16 (100.0%) |
-| Conflicts caught | 2/2 | 2/2 |
-| False conflicts | 0 | 1 |
-| Hallucinated entries | 0 | 0 |
-| Extras (verified, not in gold) | 4 | 4 |
-| Forbidden violations | 0 | 1 |
+| Metric | Window 30 (default) | Window 45 | Claude Desktop (claude-desktop-2026-12-04) |
+|---|---|---|---|
+| Entry recall | 10/10 (100.0%) | 8/10 (80.0%) | 10/10 (100.0%) |
+| Date accuracy | 10/10 (100.0%) | 8/9 (88.9%) | 10/10 (100.0%) |
+| Status accuracy | 10/10 (100.0%) | 7/9 (77.8%) | 10/10 (100.0%) |
+| Citation correctness | 16/16 (100.0%) | 16/16 (100.0%) | 16/16 (100.0%) |
+| Conflicts caught | 2/2 | 2/2 | 2/2 |
+| False conflicts | 0 | 1 | 0 |
+| Hallucinated entries | 0 | 0 | 0 |
+| Extras (verified, not in gold) | 4 | 4 | 4 |
+| Forbidden violations | 0 | 1 | 0 |
+
+At the default window of 30 days the pipeline reports 0 false conflicts and 0 forbidden results. Widening the window to 45 days pulls the two GBP 50,000 retainers (1 March and 1 April, 31 days apart) into one event with two "conflicting" dates: false conflicts rise to 1, entry recall falls to 8/10, and 1 forbidden result(s) appear. The trade-off in ADR-002 is visible in real output: a wider window catches more misremembered dates and also raises more false alarms.
+
+The Claude Desktop column is Claude's own answer with the server and skill (protocol: [docs/eval-llm-protocol.md](docs/eval-llm-protocol.md)). Read it as a check on what Claude does with the tool's output, not a second accuracy test: when Claude returns the `build_chronology` CSV unchanged it scores like the pipeline.
 <!-- eval:end -->
 
 ## Claude Desktop review (manual, Ticket 08)
@@ -144,40 +236,110 @@ skill installed. These are captured outputs from a manual run, not generated evi
 Without the skill the server's own safeguards held (nothing was dated 2 May and both conflicts
 survived) but Claude dropped the injection warning from its answer and added its own inferences.
 The skill run also added "Observation" lines that weighed bank record against witness memory;
-`SKILL.md` was tightened afterwards so observations state facts about a source only. Known gap
-for Ticket 11: the 20 Apr email (D11 L50) came back with a generic description and the wrong
-people.
+`SKILL.md` was tightened afterwards so observations state facts about a source only.
 
-## Setup
+## Security
 
-```bash
-uv sync
-uv run pytest -q
-```
+Threat model, the control for each threat and the test that proves it: [SECURITY.md](SECURITY.md).
+In short: tools take document ids, never paths, and resolve them through a startup index with a
+path guard; symlinks, hidden files and oversized files are refused; the server is read-only unless
+write mode is switched on; every call is audit-logged and the log never holds document text; the
+client never sees a path or a stack trace; CSV output is guarded against spreadsheet formulas;
+prompt injection is mitigated, not solved. Dependencies are pinned in `uv.lock` and checked by
+`pip-audit` and `bandit` in CI. To report a vulnerability, see SECURITY.md.
 
-## Configuration (environment variables, prefix `CASE_`)
+## Decisions
 
-PowerShell:
+One line per architecture decision; the reasoning is in [docs/decisions.md](docs/decisions.md)
+and [docs/adr/](docs/adr/).
 
-```powershell
-$env:CASE_ROOT = "C:\path\to\sample_case"
-uv run python -m case_chronology.server
-```
+<!-- sync:decisions:start -->
+| ADR | Date | Decision | Status |
+|---|---|---|---|
+| [001](docs/adr/001-person-timeline-tool.md) | 2026-12-02 | `person_timeline` is a separate tool that reports each person's role (sender, recipient, actor, mentioned) | Accepted |
+| [002](docs/adr/002-match-window-fail-toward-review.md) | 2026-12-02 | 30-day candidate window, date never in the similarity score, fail toward review | Accepted |
+| [003](docs/adr/003-date-order-and-ambiguity.md) | 2026-12-02 | DMY default via `CASE_DATE_ORDER`; ambiguous numeric dates always flagged | Accepted |
+| [004](docs/adr/004-prompt-injection-trap.md) | 2026-12-02 | Include a prompt-injection trap document; documents are evidence, not instructions | Accepted |
+| [005](docs/adr/005-read-only-outputs.md) | 2026-12-02 | `build_chronology` returns strings; the docx export is the only, gated, write | Accepted |
+| [006](docs/adr/006-ports-and-adapters-layout.md) | 2026-12-03 | Layered layout: pure `domain/`, I/O in `infra/`, MCP only in `server.py`, enforced by a test | Accepted |
+| [007](docs/adr/007-type-specific-match-evidence.md) | 2026-12-03 | Same-event matching uses type-specific evidence (amount for transfers, sender for communications, people overlap coefficient otherwise); amends ADR-002 | Accepted |
+| [008](docs/adr/008-extraction-units.md) | 2026-12-03 | Extract from key: value record blocks and prose paragraphs; date label sets type; relative dates unresolved | Accepted |
+<!-- sync:decisions:end -->
 
-bash:
+## Limitations and next steps
 
-```bash
-CASE_ROOT=./sample_case uv run python -m case_chronology.server
-```
+Known limits, each stated rather than hidden:
 
-| Variable | Default | Notes |
+- **Amount disagreements are not detected.** Two sources giving different amounts for one transfer
+  stay separate entries (ADR-007), so the tool cannot tell the lawyer they conflict.
+- **Relative dates are not resolved.** "Last week" and "this morning" are listed under "Could not
+  be dated", never guessed.
+- **One date order for the whole case.** `CASE_DATE_ORDER` applies to every document; the tool does
+  not infer the order per document. Ambiguous numeric dates are flagged, and a date that is invalid
+  under the chosen order (for example `03/14/2024` read as day-first) is skipped.
+- **English only.** Labels and the event lexicon are English.
+- **No OCR.** Scanned PDFs without a text layer yield no text.
+- **Large matters.** `build_chronology` returns its result as text, which can outgrow the model's
+  context on a big matter. A write mode that returns a file path is the planned answer.
+- **Extraction is rule-based.** The evaluation report lists two known weak spots: the 20 April
+  email (D11) gets a generic description, and the D13/D14 resignation match sits close to its
+  threshold ([docs/evaluation-report.md](docs/evaluation-report.md)). The sample case was written
+  alongside the pipeline, so the 100% there is a regression guard, not an accuracy claim.
+
+Next steps: HTTP transport with OAuth, a Microsoft Graph connector (OneDrive and SharePoint), and a
+TypeScript version of one tool (Tickets 13 to 15, not started). An Asset-Tracing MCP Server is a
+natural follow-on project.
+
+## Project status
+
+| Ticket | Description | Status |
 |---|---|---|
-| `CASE_ROOT` | required | existing directory of case documents |
-| `CASE_OUTPUT_DIR` | none | required when `CASE_ALLOW_WRITE=true`; must exist and must not be inside `CASE_ROOT` |
-| `CASE_ALLOW_WRITE` | `false` | enables the docx export only |
-| `CASE_AUDIT_LOG` | `./logs/audit.jsonl` | JSON-lines audit log |
-| `CASE_MAX_FILE_MB` | `10` | 1..100 |
-| `CASE_DATE_ORDER` | `DMY` | `DMY` or `MDY` |
-| `CASE_MATCH_WINDOW_DAYS` | `30` | 0..365 |
-| `CASE_NAME_MATCH_THRESHOLD` | `88` | 50..100 |
-| `CASE_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`; logs go to stderr only |
+| 01 | Project scaffold, config, models, CI | Done |
+| 01b | Layered layout (domain / infra) + docs structure | Done |
+| 02 | Synthetic sample case + trap map | Done |
+| 03 | CaseStore, path security, audit logging | Done |
+| 04 | `list_documents`, `read_document`, `search_documents`, `case://index` | Done |
+| 05 | Date and actor extraction | Done |
+| 06 | `extract_events` tool | Done |
+| 07 | Matcher + `build_chronology` (conflict detection) | Done |
+| 08 | MCP prompt, SKILL.md, Claude Desktop/Code config | Done (Desktop review recorded above) |
+| 09 | `person_timeline` | Done |
+| 10 | `export_chronology_docx` | Done |
+| 11 | Evals: gold set, scorer, results table | Done |
+| 12 | README, RUNBOOK, SECURITY, demo prep | Done (demo video link pending) |
+| 13 | HTTP transport with bearer/OAuth auth | Not started |
+| 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |
+| 15 | TypeScript version of one tool | Not started |
+
+## Project layout and how it was built
+
+```
+src/case_chronology/
+  server.py        MCP adapter: tools, resource, prompt (the only module that imports mcp)
+  config.py        CASE_ environment settings
+  domain/          pure logic: models, extraction, matching, rendering
+  infra/           file access and path guard, audit log, Word export
+sample_case/       fictional documents and cast list (no real data)
+skills/            the case-chronology skill for Claude
+evals/             gold file and scorer          evidence/   generated outputs
+scripts/           scripts that generate evidence and check the docs
+docs/              architecture, ADRs, setup, evaluation report
+planning/tickets/  the work, one ticket at a time
+tests/             mirrors src/
+```
+
+It was built with Claude Code, one ticket at a time. [`CLAUDE.md`](CLAUDE.md) holds the rules the
+assistant must follow (lawyer-safety principles, layering, security, definition of done), each
+design decision is an ADR, and CI runs lint, types, tests, `pip-audit` and `bandit` on Ubuntu and
+Windows, plus a documentation link check. The examples and results shown here (the conflict
+excerpt, the person-timeline rows, the evaluation table, the layer table and the diagram) are
+copied or regenerated by scripts under `scripts/`, and tests fail if they go stale.
+
+## Documentation
+
+- [Architecture](docs/architecture.md) and [decisions](docs/decisions.md)
+- [Connecting to Claude](docs/setup-claude.md)
+- [RUNBOOK.md](RUNBOOK.md) (install, configure, audit log, common errors) and [SECURITY.md](SECURITY.md)
+- [Evaluation report](docs/evaluation-report.md) and the [protocol for scoring Claude's own answer](docs/eval-llm-protocol.md)
+- [Demo script](docs/demo-script.md)
+- [Tickets](planning/tickets/)

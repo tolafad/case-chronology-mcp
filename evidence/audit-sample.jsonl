@@ -1,0 +1,11 @@
+{"ts":"2026-12-04T00:51:37.858578+00:00","tool":"list_documents","args":{"doc_type":null},"outcome":"ok","duration_ms":17,"result_count":14,"error_code":null}
+{"ts":"2026-12-04T00:51:37.864803+00:00","tool":"list_documents","args":{"doc_type":"spreadsheet"},"outcome":"error","duration_ms":0,"result_count":null,"error_code":"INVALID_INPUT"}
+{"ts":"2026-12-04T00:51:37.864803+00:00","tool":"read_document","args":{"doc_id":"D01_board_minutes_2024-02-02","page":1,"page_chars":4000},"outcome":"ok","duration_ms":0,"result_count":null,"error_code":null}
+{"ts":"2026-12-04T00:51:37.864803+00:00","tool":"read_document","args":{"doc_id":"../outside","page":1,"page_chars":4000},"outcome":"error","duration_ms":0,"result_count":null,"error_code":"INVALID_INPUT"}
+{"ts":"2026-12-04T00:51:37.864803+00:00","tool":"read_document","args":{"doc_id":"no_such_doc","page":1,"page_chars":4000},"outcome":"error","duration_ms":0,"result_count":null,"error_code":"DOC_NOT_FOUND"}
+{"ts":"2026-12-04T00:51:37.874165+00:00","tool":"search_documents","args":{"query":"Kestrel invoice","max_results":5},"outcome":"ok","duration_ms":2,"result_count":5,"error_code":null}
+{"ts":"2026-12-04T00:51:37.879850+00:00","tool":"extract_events","args":{"doc_id":"D12_memo_internal_note"},"outcome":"ok","duration_ms":3,"result_count":1,"error_code":null}
+{"ts":"2026-12-04T00:51:37.911533+00:00","tool":"build_chronology","args":{"doc_ids":null,"format":"markdown"},"outcome":"ok","duration_ms":29,"result_count":null,"error_code":null}
+{"ts":"2026-12-04T00:51:37.942386+00:00","tool":"person_timeline","args":{"person":"Marcus Feld"},"outcome":"ok","duration_ms":27,"result_count":10,"error_code":null}
+{"ts":"2026-12-04T00:51:37.944717+00:00","tool":"export_chronology_docx","args":{"matter_name":"Sample matter","doc_ids":null},"outcome":"error","duration_ms":0,"result_count":null,"error_code":"WRITE_DISABLED"}
+{"ts":"2026-12-04T00:51:37.950777+00:00","tool":"case://index","args":{},"outcome":"ok","duration_ms":3,"result_count":null,"error_code":null}
