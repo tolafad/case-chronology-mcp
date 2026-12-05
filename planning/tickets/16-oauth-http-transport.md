@@ -16,18 +16,18 @@ When the server runs over streamable HTTP, every MCP request must carry a valid 
 ## Requirements
 - Token validation (JWT via the issuer's JWKS, with keys cached and refreshed on an unknown kid):
   - signature
-  - issuer == AUTH_ISSUER
-  - audience == AUTH_AUDIENCE (the server's resource URL)
+  - issuer == CASE_AUTH_ISSUER
+  - audience == CASE_AUTH_AUDIENCE (the server's resource URL)
   - exp and nbf, with small clock skew
   - required scope
 - Scopes:
-  - `chronology.read`: list/read/search/extract/build/person_timeline
-  - `chronology.export`: export_chronology_docx
+  - `case.read`: list/read/search/extract/build/person_timeline
+  - `case.export`: export_chronology_docx
 - Responses:
   - missing or invalid token → 401 with a `WWW-Authenticate: Bearer` header that includes `resource_metadata`
   - valid token without the needed scope → 403 with `error="insufficient_scope"`
 - Serve Protected Resource Metadata (RFC 9728) at `/.well-known/oauth-protected-resource`, naming the authorization server and supported scopes.
-- Config from env vars only: AUTH_ISSUER, AUTH_AUDIENCE, AUTH_JWKS_URL (optional, otherwise discovered from the issuer), MCP_HTTP_HOST (default 127.0.0.1), MCP_HTTP_PORT.
+- Config from env vars only (the project's `CASE_` prefix; the host and port already exist as `CASE_HTTP_HOST` and `CASE_HTTP_PORT`): CASE_AUTH_ISSUER, CASE_AUTH_AUDIENCE, CASE_AUTH_JWKS_URL (optional, otherwise discovered from the issuer), CASE_HTTP_HOST (default 127.0.0.1), CASE_HTTP_PORT.
 - Fail safe:
   - HTTP mode refuses to start if auth config is missing.
   - An explicit `--insecure-no-auth` flag is allowed ONLY when binding to 127.0.0.1, and it prints a warning to stderr.
@@ -52,7 +52,7 @@ When the server runs over streamable HTTP, every MCP request must carry a valid 
 1. `docker compose up keycloak`, then start the server in HTTP mode.
 2. curl a tool call without a token → 401 (save to evidence/ticket-16-401.txt).
 3. Get a token for the test client (client-credentials grant) and curl a tool call → success (save to evidence/ticket-16-authorised.txt with the token replaced by <redacted>).
-4. Get a token with only `chronology.read` and call export → 403 (save to evidence/ticket-16-403.txt).
+4. Get a token with only `case.read` and call export → 403 (save to evidence/ticket-16-403.txt).
 
 ## Docs
 - ADR-009: status → Implemented, plus anything that changed from the plan and why.

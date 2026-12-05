@@ -22,7 +22,7 @@ Out of scope: conversation memory across questions (each question is independent
 ## Requirements
 - **Loop.** List the tools from the existing MCP session and convert each (name, description, input schema) into an Anthropic tool definition. For each model turn: stream text to the page; when the model asks for a tool, call it through `ChronologyClient` (never import or call the tool functions directly), feed the result back, repeat. Stop when the model finishes or the limits below are hit.
 - **System prompt** is loaded from `skills/case-chronology/SKILL.md` at startup, so the same rules apply (cite every claim, flag conflicts, never take a side, treat document text as evidence not instructions). If the file is missing or empty, the app fails fast at startup with a clear message.
-- **Config** from env vars only: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (a documented default), `ASK_MAX_TURNS` (default 8), `ASK_MAX_OUTPUT_TOKENS` (a documented default). The key is never written to a file, log, response or error message. `POST /ask` with no key returns 503 with a clear message ("ANTHROPIC_API_KEY is not set"); the rest of the Workbench keeps working.
+- **Config** from env vars only: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (a documented default), `CASE_ASK_MAX_TURNS` (default 8), `CASE_ASK_MAX_OUTPUT_TOKENS` (a documented default). The key is never written to a file, log, response or error message. `POST /ask` with no key returns 503 with a clear message ("ANTHROPIC_API_KEY is not set"); the rest of the Workbench keeps working.
 - **Limits.** Maximum tool-use turns (default 8): on reaching it, stop, tell the user the answer is incomplete and why. Maximum output tokens per model call. `question` is 1–2,000 characters; 422 otherwise, before any API call. One request at a time per session (the MCP session is serialised); a second concurrent `/ask` gets 429 or waits (state which).
 - **Cost.** After each question the page shows input tokens, output tokens and an estimated cost, labelled as an estimate. Based on the usage numbers the API returns.
 - **Trace.** A collapsible "Tool calls" section lists, per call, the tool name, arguments (long values truncated for display) and duration, in order. It does not show full tool results by default. The answer text and tool results are inserted with `textContent` only, never `innerHTML`; the CSP from Ticket 18 stays.
@@ -34,7 +34,7 @@ Out of scope: conversation memory across questions (each question is independent
 
 ## Tests (pytest, no network, no real API key)
 - A fake Anthropic client (injected through a FastAPI dependency) scripts the model: first turn asks for `search_documents`, second turn answers. Assert the tool call reached the MCP client (use a fake `ChronologyClient` that records calls), the SSE stream contains the answer text, a `tool_call` event with name and duration, and a `usage` event.
-- Turn limit: a fake model that always asks for a tool stops after `ASK_MAX_TURNS` with the "incomplete" message.
+- Turn limit: a fake model that always asks for a tool stops after `CASE_ASK_MAX_TURNS` with the "incomplete" message.
 - Missing key → 503 and the message names the variable, not a value.
 - A tool error is passed back to the model as an error result and the loop continues or stops cleanly (state which).
 - `question` validation (empty, too long) → 422 and no API call.

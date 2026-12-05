@@ -11,7 +11,7 @@ A FastAPI app that starts ONE MCP client session to our server over stdio at sta
 
 ## Design
 - New package: src/workbench/ with:
-  - config.py: settings from env vars: CASE_ROOT, CASE_AUDIT_LOG (both required and absolute; fail fast at startup with a clear message), WORKBENCH_HOST (default 127.0.0.1), WORKBENCH_PORT (default 8000)
+  - config.py: settings from env vars: CASE_ROOT, CASE_AUDIT_LOG (both required and absolute; fail fast at startup with a clear message), CASE_WORKBENCH_HOST (default 127.0.0.1), CASE_WORKBENCH_PORT (default 8000)
   - mcp_client.py: a `ChronologyClient` class wrapping the MCP Python SDK (`ClientSession` + `stdio_client` + `StdioServerParameters`). Launch the server with `sys.executable -m case_chronology.server` and pass CASE_ROOT/CASE_AUDIT_LOG in its env. Open it in FastAPI's lifespan using an AsyncExitStack and close it on shutdown. Guard calls with an asyncio.Lock (one session, requests serialised). Parse tool results from `structuredContent` when present, otherwise from the JSON in the text content. A result with `isError` raises a typed `ToolError`.
   - models.py: Pydantic response models matching the tool outputs
   - app.py: FastAPI app and routes
@@ -33,7 +33,7 @@ A FastAPI app that starts ONE MCP client session to our server over stdio at sta
 - Never put the browser's input into a file path; the backend only passes ids and queries to the MCP tools.
 
 ## Security and logging
-- Bind to 127.0.0.1 by default. No CORS middleware (the page will be served from the same origin in T10).
+- Bind to 127.0.0.1 by default. No CORS middleware (the page will be served from the same origin in T18).
 - Request logging: method, path, status and duration ONLY. Never log response bodies, query results or document text.
 - No API keys are needed in this ticket.
 
@@ -54,4 +54,4 @@ A FastAPI app that starts ONE MCP client session to our server over stdio at sta
 - README has a "Workbench backend" section: what it does, the architecture (page → FastAPI → MCP client → stdio server), env vars, the run command and the endpoint list.
 - docs/decisions.md has a new entry: why the backend is an MCP client over stdio (it reuses the exact server Claude Desktop uses, with one audit log and one set of rules) rather than importing the tool functions directly.
 - Save the curl output for /health and /chronology to evidence/ticket-17-health.txt and evidence/ticket-17-chronology.txt.
-- Commit locally with message "T09: workbench backend (FastAPI + MCP client)". Do NOT push. Then summarise what changed, the test results and anything you were unsure about.
+- Commit locally with message "T17: workbench backend (FastAPI + MCP client)". Do NOT push. Then summarise what changed, the test results and anything you were unsure about.
