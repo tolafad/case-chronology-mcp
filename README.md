@@ -140,6 +140,9 @@ see [RUNBOOK.md](RUNBOOK.md).
 | `CASE_TRANSPORT` | `stdio` | `stdio` or `http` (HTTP needs the token hash below; see [RUNBOOK](RUNBOOK.md)) |
 | `CASE_HTTP_HOST` / `CASE_HTTP_PORT` | `127.0.0.1` / `8765` | HTTP only; binding to `0.0.0.0` logs a warning |
 | `CASE_AUTH_TOKEN_SHA256` | none | HTTP only, required: hex SHA-256 of the bearer token (`scripts/make_token.py`) |
+| `CASE_AUTH_MODE` | `bearer` | HTTP only: `bearer` (shared token) or `oauth` (validate OAuth 2.1 access tokens from an identity provider; ADR-009). Exactly one is active |
+| `CASE_AUTH_ISSUER` / `CASE_AUTH_AUDIENCE` | none | oauth only, required: the identity provider's issuer URL, and this server's resource URL (for example `http://127.0.0.1:8765/mcp`) that tokens must name |
+| `CASE_AUTH_JWKS_URL` | discovered | oauth only, optional: the provider's signing-key URL; otherwise read from the issuer's OpenID configuration |
 | `CASE_ALLOWED_ORIGINS` / `CASE_ALLOWED_HOSTS` | empty | HTTP only: comma-separated extra Origin and Host values to accept |
 | `CASE_SOURCE` | `local` | `graph` reads one SharePoint/OneDrive folder instead of `CASE_ROOT` (ADR-010; `CASE_ROOT` then only holds `cast.yaml`) |
 | `CASE_GRAPH_TENANT_ID` / `CASE_GRAPH_CLIENT_ID` | none | Graph only, required: the app registration's tenant and client ids |
@@ -254,7 +257,7 @@ In short: tools take document ids, never paths, and resolve them through a start
 path guard; symlinks, hidden files and oversized files are refused; the server is read-only unless
 write mode is switched on; every call is audit-logged and the log never holds document text; the
 client never sees a path or a stack trace; CSV output is guarded against spreadsheet formulas;
-prompt injection is mitigated, not solved; the optional HTTP transport refuses every request without a bearer token. Dependencies are pinned in `uv.lock` and checked by
+prompt injection is mitigated, not solved; the optional HTTP transport refuses every request without either a bearer token or, in OAuth mode, a valid access token (signature, issuer, audience, expiry and scope are checked; scopes `case.read` and `case.export`; the audit log records the caller's `sub` and client id, never the token). Dependencies are pinned in `uv.lock` and checked by
 `pip-audit` and `bandit` in CI. To report a vulnerability, see SECURITY.md.
 
 ## Decisions
@@ -273,7 +276,7 @@ and [docs/adr/](docs/adr/).
 | [006](docs/adr/006-ports-and-adapters-layout.md) | 2026-12-03 | Layered layout: pure `domain/`, I/O in `infra/`, MCP only in `server.py`, enforced by a test | Accepted |
 | [007](docs/adr/007-type-specific-match-evidence.md) | 2026-12-03 | Same-event matching uses type-specific evidence (amount for transfers, sender for communications, people overlap coefficient otherwise); amends ADR-002 | Accepted |
 | [008](docs/adr/008-extraction-units.md) | 2026-12-03 | Extract from key: value record blocks and prose paragraphs; date label sets type; relative dates unresolved | Accepted |
-| [009](docs/adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport with a bearer token checked by hash (own ASGI middleware, SDK Host/Origin checks); the OAuth 2.1 path is documented, not built | Accepted |
+| [009](docs/adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport: bearer token checked by hash (default), or OAuth 2.1 resource-server mode (`CASE_AUTH_MODE`, amended 2026-12-05); SDK Host/Origin checks; no unauthenticated mode | Accepted, OAuth implemented |
 | [010](docs/adr/010-graph-connector.md) | 2026-12-04 | Read-only Microsoft Graph source: app-only, `Sites.Selected`, one folder, re-checked parent on every read, token only to the Graph host | Accepted |
 | [011](docs/adr/011-typescript-search-and-parity.md) | 2026-12-05 | Only `search_documents` in TypeScript (.txt/.md), ported line for line, with a 15-query parity script run in CI | Accepted |
 <!-- sync:decisions:end -->
@@ -327,6 +330,7 @@ is a natural follow-on project.
 | 13 | Optional HTTP transport with bearer-token auth (OAuth path in ADR-009) | Done |
 | 14 | Read-only Microsoft Graph document source (SharePoint/OneDrive), ADR-010 | Done (mocked Graph; no live-tenant run) |
 | 15 | TypeScript `search_documents` in `ts/` with a 15-query parity check in CI (ADR-011) | Done |
+| 16 | OAuth 2.1 resource-server mode beside the bearer token (`CASE_AUTH_MODE`, ADR-009) | Done (tested with stubbed keys; real Keycloak run is a manual check) |
 
 ## Project layout and how it was built
 

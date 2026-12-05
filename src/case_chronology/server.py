@@ -4,6 +4,7 @@ No business logic here: tools translate between MCP and the domain functions.
 stdout is the protocol channel, so nothing in this module may print().
 """
 
+import asyncio
 import functools
 import json
 import logging
@@ -11,11 +12,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any, Literal
+from urllib.parse import urlparse
 
+from mcp.server.auth.provider import AccessToken
+from mcp.server.auth.routes import build_resource_metadata_url
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ResourceError, ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from pydantic import Field
+from pydantic import AnyHttpUrl, Field
 
 from case_chronology.config import WILDCARD_HOSTS, Settings
 from case_chronology.domain.chronology.builder import build_case_chronology
@@ -35,8 +40,14 @@ from case_chronology.infra.audit import AuditLog, audited, utc_now
 from case_chronology.infra.cast_loader import load_cast
 from case_chronology.infra.export_docx import export
 from case_chronology.infra.graph_source import GraphDocumentSource, MsalTokenProvider
-from case_chronology.infra.http_auth import BearerAuthMiddleware, client_label
+from case_chronology.infra.http_auth import (
+    ASGIApp,
+    BearerAuthMiddleware,
+    OAuthScopeGuard,
+    client_label,
+)
 from case_chronology.infra.logging_setup import configure_logging
+from case_chronology.infra.oauth import CLOCK_SKEW_SECONDS, OAuthValidator
 from case_chronology.infra.store import LocalDocumentSource
 
 log = logging.getLogger(__name__)
@@ -67,7 +78,11 @@ def configure(settings: Settings, clock: Callable[[], datetime] = utc_now) -> Ap
         settings=settings,
         source=_build_source(settings),
         cast=load_cast(settings.root),
-        audit_log=AuditLog(settings.audit_log, client=_client_label(settings)),
+        audit_log=AuditLog(
+            settings.audit_log,
+            client=_client_label(settings),
+            identity=_caller_identity if _uses_oauth(settings) else None,
+        ),
         clock=clock,
     )
     return _context
@@ -80,8 +95,32 @@ def _build_source(settings: Settings) -> DocumentSource:
     return LocalDocumentSource(settings)
 
 
+def _uses_oauth(settings: Settings) -> bool:
+    return settings.transport == "http" and settings.auth_mode == "oauth"
+
+
+def _caller_identity() -> tuple[str, str] | None:
+    """The OAuth caller of the tool call in progress: ("oauth:<sub>", client_id), or None.
+
+    The SDK keeps the authenticated user on the request behind the current MCP call, reachable
+    through the request context (a contextvar: Java's ThreadLocal, but per async task). Only `sub`
+    and the client id are taken, never the token or other claims.
+    """
+    try:
+        request = mcp.get_context().request_context.request
+    except (LookupError, ValueError, AttributeError):  # no request: stdio, or outside a call
+        return None
+    user = request.scope.get("user") if request is not None else None
+    token = getattr(user, "access_token", None)
+    if token is None or token.subject is None:
+        return None
+    return f"oauth:{token.subject}", token.client_id
+
+
 def _client_label(settings: Settings) -> str:
     """Audit `client`: "stdio", or a short handle for the bearer token over HTTP."""
+    if _uses_oauth(settings):
+        return "oauth:unknown"  # only if a call somehow has no identity; the per-call value wins
     if settings.transport == "http" and settings.auth_token_sha256 is not None:
         return client_label(settings.auth_token_sha256)
     return "stdio"
@@ -372,15 +411,35 @@ def draft_chronology(
     return draft_chronology_prompt(matter_name, focus_person)
 
 
-def build_http_app(settings: Settings) -> BearerAuthMiddleware:
-    """The streamable-HTTP app wrapped in the bearer check (ADR-009).
+SCOPE_READ, SCOPE_EXPORT = "case.read", "case.export"
+EXPORT_TOOL = "export_chronology_docx"
 
-    Order matters: the bearer check is outermost, so an unauthenticated request learns nothing,
-    not even whether its Host or Origin would have been accepted. Inside, the SDK's transport
-    security rejects an unlisted Host (421) or Origin (403): the DNS-rebinding defence.
+
+class _OAuthTokenVerifier:
+    """Adapts our validator to the SDK's TokenVerifier protocol (structural, like a Java interface).
+
+    Validation may fetch the signing keys over the network, so it runs in a worker thread rather
+    than blocking the event loop that serves every other request.
     """
-    if settings.auth_token_sha256 is None:  # Settings already enforces this; keep the type honest
-        raise CaseError("INTERNAL", "HTTP transport needs a token hash")
+
+    def __init__(self, validator: OAuthValidator) -> None:
+        self._validator = validator
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        claims = await asyncio.to_thread(self._validator.validate, token)
+        if claims is None:
+            return None
+        return AccessToken(
+            token=token,
+            client_id=claims.client_id,
+            scopes=sorted(claims.scopes),
+            # The SDK re-checks expiry with no leeway of its own; keep it consistent with ours.
+            expires_at=claims.expires_at + CLOCK_SKEW_SECONDS,
+            subject=claims.subject,
+        )
+
+
+def _configure_http_transport(settings: Settings) -> None:
     port = settings.http_port
     # Loopback names are always allowed (a browser-less local client uses one of them).
     hosts = [f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}", *settings.allowed_hosts]
@@ -394,7 +453,57 @@ def build_http_app(settings: Settings) -> BearerAuthMiddleware:
     )
     # The SDK lets one session manager run once, so each app gets a fresh one (tests build several).
     mcp._session_manager = None  # noqa: SLF001
+    # Auth is wired by the SDK's constructor normally; the module-level `mcp` is built before the
+    # mode is known, so set (or clear) the same two attributes here. Private, like the one above.
+    mcp.settings.auth = None
+    mcp._token_verifier = None  # noqa: SLF001
+
+
+def build_http_app(settings: Settings) -> ASGIApp:
+    """The streamable-HTTP app behind the configured auth mode (ADR-009).
+
+    Order matters: authentication is outermost, so an unauthenticated request learns nothing,
+    not even whether its Host or Origin would have been accepted. Inside, the SDK's transport
+    security rejects an unlisted Host (421) or Origin (403): the DNS-rebinding defence.
+    """
+    _configure_http_transport(settings)
+    if settings.auth_mode == "oauth":
+        return _build_oauth_app(settings)
+    if settings.auth_token_sha256 is None:  # Settings already enforces this; keep the type honest
+        raise CaseError("INTERNAL", "HTTP transport needs a token hash")
     return BearerAuthMiddleware(mcp.streamable_http_app(), settings.auth_token_sha256)
+
+
+def _build_oauth_app(settings: Settings) -> ASGIApp:
+    """OAuth 2.1 resource server: the SDK checks tokens and the base scope, a thin layer adds the
+    per-tool scope and the metadata document that lists every scope."""
+    issuer, audience = settings.auth_issuer, settings.auth_audience
+    if issuer is None or audience is None:  # Settings already enforces this
+        raise CaseError("INTERNAL", "oauth mode needs an issuer and an audience")
+    validator = OAuthValidator(issuer, audience, settings.auth_jwks_url)
+    mcp.settings.auth = AuthSettings(
+        issuer_url=AnyHttpUrl(issuer),
+        resource_server_url=AnyHttpUrl(audience),
+        required_scopes=[SCOPE_READ],  # endpoint-wide: every MCP request needs at least this
+        validate_token_resource=False,  # the validator already checked `aud` itself
+    )
+    mcp._token_verifier = _OAuthTokenVerifier(validator)  # noqa: SLF001
+    metadata_url = str(build_resource_metadata_url(AnyHttpUrl(audience)))
+    metadata = {
+        "resource": audience,
+        "authorization_servers": [issuer],
+        "scopes_supported": [SCOPE_READ, SCOPE_EXPORT],
+        "bearer_methods_supported": ["header"],
+    }
+    return OAuthScopeGuard(
+        mcp.streamable_http_app(),
+        validator.validate,
+        {EXPORT_TOOL: SCOPE_EXPORT},
+        metadata,
+        (urlparse(metadata_url).path, "/.well-known/oauth-protected-resource"),
+        metadata_url,
+        mcp_path=mcp.settings.streamable_http_path,
+    )
 
 
 def _run_http(settings: Settings) -> None:

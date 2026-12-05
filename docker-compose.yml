@@ -1,0 +1,18 @@
+# Local identity provider for testing the server's OAuth mode (ADR-009). NOT for production.
+# Usage (PowerShell):
+#   $env:KC_BOOTSTRAP_ADMIN_PASSWORD = "<choose one, shell only>"
+#   docker compose up keycloak
+# Keycloak listens on 127.0.0.1 only. The realm is imported from deploy/keycloak/ on first start.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      # No default on purpose: set it in your shell, never in a file in the repo.
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD in your shell}
+      KC_HTTP_HOST: 0.0.0.0   # inside the container; the published port below is loopback only
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./deploy/keycloak/case-chronology-realm.json:/opt/keycloak/data/import/case-chronology-realm.json:ro

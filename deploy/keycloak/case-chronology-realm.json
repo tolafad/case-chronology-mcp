@@ -1,0 +1,72 @@
+{
+  "realm": "case-chronology",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "clientScopes": [
+    {
+      "name": "case.read",
+      "protocol": "openid-connect",
+      "description": "Read tools: list, read, search, extract, build, person timeline",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" },
+      "protocolMappers": [
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://127.0.0.1:8765/mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "case.export",
+      "protocol": "openid-connect",
+      "description": "Word export (export_chronology_docx)",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" },
+      "protocolMappers": [
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://127.0.0.1:8765/mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "case-chronology-test-client",
+      "name": "Test client for the case-chronology server (local only)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [],
+      "defaultClientScopes": ["case.read"],
+      "optionalClientScopes": ["case.export"]
+    }
+  ],
+  "users": [
+    {
+      "username": "test-reader",
+      "enabled": true,
+      "email": "test-reader@example.invalid",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "Reader",
+      "credentials": [
+        { "type": "password", "value": "test-only-not-a-real-password", "temporary": false }
+      ]
+    }
+  ]
+}

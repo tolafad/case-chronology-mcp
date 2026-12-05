@@ -40,6 +40,10 @@ the full file). Use absolute paths.
 | `CASE_HTTP_HOST` | `127.0.0.1` | `127.0.0.1` | HTTP only. The address to listen on. `0.0.0.0` means every network interface and logs a warning |
 | `CASE_HTTP_PORT` | `8765` | `8765` | HTTP only (1 to 65535) |
 | `CASE_AUTH_TOKEN_SHA256` | none | `9f86d0...` (64 hex characters) | HTTP only, **required**: the SHA-256 of the access token. The server never stores the token itself |
+| `CASE_AUTH_MODE` | `bearer` | `oauth` | HTTP only: `bearer` (the shared token) or `oauth` (section 6b). Exactly one is active; setting both a token hash and an issuer stops the server at start |
+| `CASE_AUTH_ISSUER` | none | `https://idp.example.com/realms/cases` | oauth only, **required**. https only (plain http is accepted for localhost, for the test Keycloak) |
+| `CASE_AUTH_AUDIENCE` | none | `https://cases.example.com/mcp` | oauth only, **required**: this server's resource URL. A token issued for any other audience is refused |
+| `CASE_AUTH_JWKS_URL` | discovered | `https://idp.example.com/realms/cases/protocol/openid-connect/certs` | oauth only, optional. Defaults to the `jwks_uri` in the issuer's OpenID configuration (which must be on the issuer's own origin) |
 | `CASE_ALLOWED_ORIGINS` | empty | `https://app.example.test` | HTTP only: comma-separated web origins allowed to call the server. Leave empty unless a browser app needs it |
 | `CASE_ALLOWED_HOSTS` | empty | `cases.example.test:8765` | HTTP only: comma-separated extra host names (with port) clients use to reach the server |
 | `CASE_SOURCE` | `local` | `graph` | `graph` serves one SharePoint/OneDrive folder (section 6a). `CASE_ROOT` is still required: it holds `cast.yaml` |
@@ -131,7 +135,7 @@ If the output folder is missing, or inside the case folder, the server refuses t
 Optional. The normal setup (sections 3 to 5) needs none of this: Claude starts the server itself and
 nothing listens on the network. Use HTTP only when a service must stay running and several Claude
 clients connect to it. There is no unauthenticated HTTP mode: the server will not start without a
-token hash.
+token hash. For per-user sign-in with scopes and expiring tokens use OAuth mode instead (section 6b).
 
 1. **Make a token.** In the repository folder run `uv run python scripts/make_token.py`. It prints
    `TOKEN=...` and `CASE_AUTH_TOKEN_SHA256=...`. Give the token to the people who need it, over a
@@ -202,6 +206,86 @@ A missing variable stops startup and names it. If every call returns
 `INTERNAL: document source unavailable`, read stderr: it logs the HTTP status or the Entra error
 code (never the secret). `401`/`403` usually means consent or the site grant (step 2 or 3) is missing.
 
+## 6b. HTTP with OAuth sign-in (`CASE_AUTH_MODE=oauth`)
+
+Use this instead of the shared token (section 6) when people should have their own identity,
+tokens that expire, and scopes. The server is only a **resource server** (ADR-009): an identity
+provider (Keycloak here; Microsoft Entra ID in production) signs the user in and issues access
+tokens, and this server checks them. Exactly one mode is active: setting both
+`CASE_AUTH_TOKEN_SHA256` and `CASE_AUTH_ISSUER` stops the server at start. There is no mode
+without authentication.
+
+**What is checked on every request:** the token's signature (keys fetched from the provider and
+cached for 5 minutes, re-read once when an unknown key id appears), `iss` equals
+`CASE_AUTH_ISSUER`, `aud` equals `CASE_AUTH_AUDIENCE`, `exp` and `nbf` (30 seconds of clock skew
+allowed), and the scope. `case.read` is needed for any request; `case.export` is also needed to call
+`export_chronology_docx`. Only asymmetric algorithms are accepted.
+
+| Answer | Meaning |
+|---|---|
+| `401` + `WWW-Authenticate: Bearer error="invalid_token" ... resource_metadata="..."` | No token, or the token is invalid, expired, for another audience or issuer, or the provider's keys could not be loaded |
+| `403` + `error="insufficient_scope"` | The token is valid but lacks `case.read` (any call) or `case.export` (the Word export). The header names the scope |
+| `421` / `403` without `insufficient_scope` | Host or Origin not allowed (section 6 rules) |
+
+Clients find the authorization server from `/.well-known/oauth-protected-resource/mcp` (no token
+needed), which lists the issuer and both scopes.
+
+### Try it with the local Keycloak
+Everything below is for this computer only; Keycloak listens on `127.0.0.1`. The realm file
+(`deploy/keycloak/case-chronology-realm.json`) holds test-only values and **no client secret**.
+
+1. **Start Keycloak** (Docker Desktop must be running). The admin password is yours to choose and
+   stays in your shell:
+
+   ```powershell
+   $env:KC_BOOTSTRAP_ADMIN_PASSWORD = "<choose one>"
+   docker compose up keycloak
+   ```
+
+2. **Copy the client secret.** Open http://127.0.0.1:8080, sign in as `admin`, choose the realm
+   `case-chronology`, Clients, `case-chronology-test-client`, Credentials, and copy the client
+   secret into your shell (never into a file in the repository):
+
+   ```powershell
+   $env:CASE_KEYCLOAK_CLIENT_SECRET = "<the secret>"
+   ```
+
+3. **Start the server in oauth mode** (another terminal):
+
+   ```powershell
+   $env:CASE_ROOT = "./sample_case"
+   $env:CASE_TRANSPORT = "http"
+   $env:CASE_AUTH_MODE = "oauth"
+   $env:CASE_AUTH_ISSUER = "http://127.0.0.1:8080/realms/case-chronology"
+   $env:CASE_AUTH_AUDIENCE = "http://127.0.0.1:8765/mcp"
+   uv run python -m case_chronology.server
+   ```
+
+4. **No token, expect 401.** `uv run python scripts/oauth_smoke.py no-token > evidence/ticket-16-401.txt`
+5. **Token with `case.read`, expect success.**
+   `uv run python scripts/oauth_smoke.py read > evidence/ticket-16-authorised.txt`
+   (the script prints `<redacted>` instead of the token and the secret).
+6. **Read-only token calling export, expect 403.**
+   `uv run python scripts/oauth_smoke.py export-denied > evidence/ticket-16-403.txt`
+7. Check the audit log: each call has `client` = `oauth:<sub of the token>` and a `client_id`, and
+   no token text. Open the three evidence files and confirm no token or secret appears before you
+   commit them.
+
+Stop with Ctrl+C, and `docker compose down` for Keycloak.
+
+### Rotating keys and reading failures
+- **Key rotation** needs nothing on this server: when the provider starts signing with a new key,
+  the next token carries a new key id, the server re-reads the key set (at most once every 30
+  seconds) and accepts it. To force it, restart the server.
+- Every rejection is logged without the token, as `token rejected: <reason>` where the reason is
+  the kind of failure (for example `ExpiredSignatureError`, `InvalidAudienceError`,
+  `InvalidIssuerError`, `InvalidSignatureError`, or `unknown signing key`).
+  `could not load signing keys` means the provider is unreachable or its key URL is wrong: the
+  server then refuses everything (fails closed).
+- A token that works against Keycloak but gets `401` here nearly always has the wrong `aud`. In
+  Keycloak the audience mapper in the `case.read` and `case.export` client scopes must name the
+  exact `CASE_AUTH_AUDIENCE`.
+
 ## 7. Common errors
 
 | What the user sees | Cause | Fix |
@@ -219,6 +303,9 @@ code (never the secret). `401`/`403` usually means consent or the site grant (st
 | HTTP: `401` and nothing else | Missing, wrong or malformed token. The server never says which | Check the client sends `Authorization: Bearer <token>` with the token that matches the configured hash; make a new pair if unsure (section 6) |
 | HTTP: `403` | The request came from a web page whose origin is not in `CASE_ALLOWED_ORIGINS` | Add the origin only if that page is meant to use the server |
 | HTTP: `421` | The client reached the server by a host name that is not allowed | Add `name:port` to `CASE_ALLOWED_HOSTS`, or connect by `127.0.0.1` |
+| HTTP (oauth): `401` with `resource_metadata` | No token, or an invalid, expired or wrongly addressed one | Get a fresh token from the identity provider; check its `aud` equals `CASE_AUTH_AUDIENCE` and its `iss` equals `CASE_AUTH_ISSUER`; see the server log for `token rejected: <reason>` |
+| HTTP (oauth): `403` `insufficient_scope` | The token lacks `case.read`, or `case.export` for the Word export | Request the missing scope when getting the token |
+| Server fails at start: `CASE_AUTH_ISSUER is required` (or `..._AUDIENCE`, or `only valid with CASE_AUTH_MODE=...`) | oauth mode is incomplete, or both modes are configured | Set the named variable, or remove the settings of the other mode |
 | Server fails at start, MCP log says `auth_token_sha256 is required` | `CASE_TRANSPORT=http` without `CASE_AUTH_TOKEN_SHA256` (by design) | Set the hash (section 6) |
 | `INTERNAL: unexpected error` | A bug. The detail is in the MCP log, not shown to the user | Collect the MCP log and escalate (below) |
 

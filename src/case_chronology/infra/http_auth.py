@@ -9,8 +9,10 @@ hmac.compare_digest (constant time), so neither the token nor a timing differenc
 attacker how close a guess was.
 """
 
+import asyncio
 import hashlib
 import hmac
+import json
 import logging
 from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any
@@ -95,3 +97,128 @@ async def _refuse_websocket(scope: Scope, receive: Receive, send: Send) -> None:
     if scope["type"] == "websocket":
         await receive()  # consume the connect message, then close with policy violation
         await send({"type": "websocket.close", "code": 1008})
+
+
+# --------------------------------------------------------------------------- oauth mode (ADR-009)
+
+MAX_PEEK_BYTES = 1024 * 1024  # a JSON-RPC request larger than this is refused, never buffered
+
+
+async def _json_response(
+    send: Send, status: int, body: Any, headers: list[tuple[bytes, bytes]]
+) -> None:
+    payload = json.dumps(body, separators=(",", ":")).encode("utf-8")
+    await send(
+        {
+            "type": "http.response.start",
+            "status": status,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(payload)).encode("ascii")),
+                *headers,
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": payload})
+
+
+def _called_tools(raw: bytes) -> set[str]:
+    """Names of the tools a JSON-RPC body asks to call (a single message or a batch)."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return set()  # not JSON: the inner app answers with its own 400
+    messages = data if isinstance(data, list) else [data]
+    names: set[str] = set()
+    for message in messages:
+        if isinstance(message, dict) and message.get("method") == "tools/call":
+            params = message.get("params")
+            name = params.get("name") if isinstance(params, dict) else None
+            if isinstance(name, str):
+                names.add(name)
+    return names
+
+
+class OAuthScopeGuard:
+    """Two jobs the SDK's endpoint-wide scope check cannot do (ADR-009):
+
+    1. Serve the protected-resource metadata (RFC 9728) listing *every* scope, without a token.
+    2. Per-tool scopes: a valid token without the scope a tool needs gets 403 insufficient_scope.
+
+    It only decides about tokens it can fully validate. A missing or bad token passes through
+    untouched, so the SDK's own middleware stays the single source of the 401 and its
+    `resource_metadata` header. (Validation runs twice for tool calls; the key set is cached.)
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        validate: Callable[[str], Any],
+        tool_scopes: dict[str, str],
+        metadata: dict[str, Any],
+        metadata_paths: tuple[str, ...],
+        resource_metadata_url: str,
+        mcp_path: str = "/mcp",
+    ) -> None:
+        self._app = app
+        self._validate = validate  # token -> object with .scopes, or None (blocking: run in thread)
+        self._tool_scopes = tool_scopes
+        self._metadata = metadata
+        self._metadata_paths = metadata_paths
+        self._resource_metadata_url = resource_metadata_url
+        self._mcp_path = mcp_path
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        method, path = scope.get("method", ""), scope.get("path", "")
+        if method == "GET" and path in self._metadata_paths:
+            await _json_response(send, 200, self._metadata, [(b"cache-control", b"max-age=300")])
+            return
+        token = _bearer_token(scope)
+        if method != "POST" or path != self._mcp_path or token is None:
+            await self._app(scope, receive, send)
+            return
+        claims = await asyncio.to_thread(self._validate, token)
+        if claims is None:  # invalid token: the SDK layer answers 401
+            await self._app(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] != "http.request":  # the client went away
+                return
+            body += message.get("body", b"")
+            if len(body) > MAX_PEEK_BYTES:
+                await _json_response(send, 413, {"error": "request_too_large"}, [])
+                return
+            if not message.get("more_body", False):
+                break
+        for tool in _called_tools(bytes(body)):
+            needed = self._tool_scopes.get(tool)
+            if needed is not None and needed not in claims.scopes:
+                header = (
+                    f'Bearer error="insufficient_scope", scope="{needed}", '
+                    f'resource_metadata="{self._resource_metadata_url}"'
+                )
+                await _json_response(
+                    send,
+                    403,
+                    {
+                        "error": "insufficient_scope",
+                        "error_description": f"Required scope: {needed}",
+                    },
+                    [(b"www-authenticate", header.encode("ascii"))],
+                )
+                return
+        replayed = False
+
+        async def replay() -> MutableMapping[str, Any]:
+            nonlocal replayed
+            if not replayed:  # hand the buffered body to the inner app exactly once
+                replayed = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            return await receive()
+
+        await self._app(scope, replay, send)

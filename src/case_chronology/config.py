@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Annotated, Literal, Self
+from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -9,6 +10,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 # Addresses that mean "every interface". The server only compares against these to warn; it never
 # binds to them by default, so both scanners' "binds to all interfaces" rules are false alarms here.
 WILDCARD_HOSTS = ("0.0.0.0", "::", "")  # noqa: S104  # nosec B104
+_LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
 # A tenant is a GUID or a domain name; ids are letters, digits and a few separators. Both end up in
@@ -44,6 +46,12 @@ class Settings(BaseSettings):
     http_port: Annotated[int, Field(ge=1, le=65535)] = 8765
     # Only the hash of the bearer token is configured, so the config never holds the secret.
     auth_token_sha256: Annotated[str, Field(pattern=r"^[0-9a-fA-F]{64}$")] | None = None
+    # HTTP auth mode (ADR-009): "bearer" = the shared token above; "oauth" = validate JWTs from an
+    # identity provider (this server is only the resource server). Exactly one is active.
+    auth_mode: Literal["bearer", "oauth"] = "bearer"
+    auth_issuer: str | None = None
+    auth_audience: str | None = None  # this server's resource URL, e.g. http://127.0.0.1:8765/mcp
+    auth_jwks_url: str | None = None  # optional: otherwise discovered from the issuer
     # NoDecode: keep the raw string so _split_list can read "a,b" (the default is JSON only).
     allowed_origins: Annotated[list[str], NoDecode] = []
     allowed_hosts: Annotated[list[str], NoDecode] = []
@@ -98,11 +106,40 @@ class Settings(BaseSettings):
         return v.lower() if v is not None else None
 
     @model_validator(mode="after")
-    def _http_needs_a_token_hash(self) -> Self:
-        if self.transport == "http" and self.auth_token_sha256 is None:
-            # There is no unauthenticated HTTP mode (ADR-009).
-            raise ValueError("auth_token_sha256 is required when transport is http")
+    def _http_auth_is_one_complete_mode(self) -> Self:
+        """HTTP needs exactly one fully configured auth mode; there is no open mode (ADR-009)."""
+        if self.transport != "http":
+            return self  # stdio needs no auth, and ignores these settings
+        oauth_settings = (
+            ("CASE_AUTH_ISSUER", self.auth_issuer),
+            ("CASE_AUTH_AUDIENCE", self.auth_audience),
+            ("CASE_AUTH_JWKS_URL", self.auth_jwks_url),
+        )
+        if self.auth_mode == "bearer":
+            if self.auth_token_sha256 is None:
+                raise ValueError("auth_token_sha256 is required when transport is http")
+            for env_name, value in oauth_settings:
+                if value is not None:
+                    raise ValueError(f"{env_name} is only valid with CASE_AUTH_MODE=oauth")
+            return self
+        if self.auth_token_sha256 is not None:
+            raise ValueError("CASE_AUTH_TOKEN_SHA256 is only valid with CASE_AUTH_MODE=bearer")
+        for env_name, value in oauth_settings[:2]:
+            if value is None:
+                raise ValueError(f"{env_name} is required when auth mode is oauth")
         return self
+
+    @field_validator("auth_issuer", "auth_audience", "auth_jwks_url")
+    @classmethod
+    def _oauth_url_is_https_or_loopback(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        parsed = urlparse(v)
+        if parsed.scheme == "https" and parsed.hostname:
+            return v
+        if parsed.scheme == "http" and parsed.hostname in _LOOPBACK:
+            return v  # plain http only for a local identity provider (the Keycloak test set-up)
+        raise ValueError("must be an https URL (http only for localhost)")
 
     @field_validator("root")
     @classmethod

@@ -46,8 +46,10 @@ _Last updated: 2026-12-05._
 - Ticket 15: TypeScript search_documents in ts/ (zod, MCP SDK, vitest), scripts/parity_check.py (15 queries,
   Python vs TS), CI job "typescript", ADR-011, ts/README.md. Pushed.
 
+- Ticket 16: OAuth 2.1 resource-server mode beside bearer (CASE_AUTH_MODE, infra/oauth.py, OAuthScopeGuard, audit oauth:<sub> + client_id, Keycloak compose + realm, scripts/oauth_smoke.py, ADR-009 amendment, RUNBOOK 6b). Committed locally; not pushed.
+
 ## Next
-- Tickets 01-15 done and pushed. Specs for 16-25 are in planning/tickets/ (committed locally, not pushed): 16 OAuth, 17-22 Workbench, 23 Claude Code over HTTP, 24 live Graph run, 25 TS PDFs. Start only when asked.
+- Tickets 01-16 built (16 not pushed). Specs for 17-25 are in planning/tickets/: 17-22 Workbench, 23 Claude Code over HTTP, 24 live Graph run, 25 TS PDFs. Start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
@@ -57,6 +59,7 @@ _Last updated: 2026-12-05._
 - Fill the TODO escalation contacts in RUNBOOK.md; enable private vulnerability reporting in the repo settings (SECURITY.md points at it).
 - This machine: the venv python.exe launcher is blocked by Application Control (uv run fails); checks were run with the base interpreter.
 - Optional: live Microsoft 365 developer-tenant run of Ticket 14 (RUNBOOK 6a); save redacted output to evidence/graph-run.txt.
+- Ticket 16 manual check (RUNBOOK 6b): start Keycloak, run scripts/oauth_smoke.py three times, save evidence/ticket-16-401.txt, ticket-16-authorised.txt, ticket-16-403.txt (check for tokens before committing).
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)

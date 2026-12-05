@@ -82,3 +82,48 @@ OAuth path above.
   stay on a loopback address. A bearer token over plain HTTP can be read on the wire.
 - The SDK's HTTP and auth code is still moving; the supported range is pinned by `uv.lock`
   (mcp 1.30.0 at the time of writing).
+
+## Amendment (2026-12-05): OAuth implemented as a second mode (Ticket 16)
+**Status of the OAuth path above: Implemented**, with two differences from the plan in "The OAuth
+path (not implemented)":
+
+1. **Beside bearer, not instead of it.** `CASE_AUTH_MODE` is `bearer` (default, unchanged) or
+   `oauth`. Exactly one mode is active, and configuring both (a token hash and an issuer) is a
+   startup error, so the mode in force is never ambiguous. Bearer stays because it works offline,
+   needs no identity provider and suits a single-tenant local deployment. There is still no
+   unauthenticated mode and no bypass flag (an `--insecure-no-auth` flag was considered in the
+   ticket and dropped to keep this ADR's rule).
+2. **The audit `client` field** is `oauth:<sub>` in oauth mode, with a separate `client_id` field
+   (from `azp` or `client_id`). The other modes' records are unchanged.
+
+What was built, and what the installed SDK (`mcp` 1.30.0) did and did not offer:
+- **Used from the SDK:** `TokenVerifier` and `AuthSettings`. With them the SDK authenticates the
+  request, answers `401` with `WWW-Authenticate: Bearer error="invalid_token", resource_metadata=...`
+  and enforces `required_scopes=["case.read"]` on the whole endpoint (`403 insufficient_scope`).
+- **Added around it** (`OAuthScopeGuard`, a raw ASGI layer): the SDK's scope check is endpoint-wide,
+  so the per-tool scope (`case.export` for `export_chronology_docx`) is checked by reading the
+  JSON-RPC body of an authenticated POST (single message or batch, capped at 1 MiB) and answering
+  `403 insufficient_scope` before the tool runs. The same layer serves the protected-resource
+  metadata (RFC 9728) itself, because the SDK would advertise only the required scopes and so omit
+  `case.export`. A missing or invalid token passes through untouched, so the SDK stays the single
+  source of the 401.
+- **Token validation** (`infra/oauth.py`, no `mcp` import): PyJWT with an asymmetric-only algorithm
+  allow-list (never `none` or HS*), `iss`, `aud` (equal to `CASE_AUTH_AUDIENCE`, the MCP endpoint
+  URL), `exp` and `nbf` with 30 s skew, required `sub` and a client id. Signing keys come from a
+  small JWKS cache on `httpx` (5-minute lifetime; one forced refresh per 30 s for an unknown key id;
+  discovery of `jwks_uri` from the issuer's OpenID configuration, which must be on the issuer's own
+  origin; no redirects). An unreachable provider fails closed. Issuer, audience and JWKS URLs must be
+  https (http only for localhost, for the Keycloak test set-up).
+- **Private SDK attributes:** the module-level `mcp` is created before the mode is known, so
+  `build_http_app` sets `mcp.settings.auth` (public) and `mcp._token_verifier` (private), next to the
+  existing `_session_manager` reset. The caller identity for the audit log is read from the request
+  behind the current call (`mcp.get_context().request_context.request`).
+- **Local testing:** `docker-compose.yml` runs Keycloak 26.8.2 on `127.0.0.1` with a realm import
+  (`deploy/keycloak/`, test-only values, scopes `case.read` and `case.export`, an audience mapper,
+  **no client secret**: Keycloak generates it and it is copied into the shell). Keycloak's handling of
+  `${VAR}` placeholders in realm imports is not clearly documented for plain `--import-realm`, and
+  placeholder substitution has had an injection advisory, so it is not used. The automated tests need
+  no Keycloak: keys are generated per run and the JWKS is stubbed.
+- **Not done here:** a run against a real Keycloak (manual check, RUNBOOK 6b) and against Claude Code
+  (Ticket 23). Refresh-token handling, token revocation checks and per-user rate limits are out of
+  scope: tokens are short-lived by the provider's configuration.

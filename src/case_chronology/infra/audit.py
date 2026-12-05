@@ -30,13 +30,23 @@ class AuditLog:
     """Thread-safe appender. Fails closed: a write error raises CaseError INTERNAL."""
 
     def __init__(
-        self, path: Path, clock: Callable[[], datetime] = utc_now, client: str = "stdio"
+        self,
+        path: Path,
+        clock: Callable[[], datetime] = utc_now,
+        client: str = "stdio",
+        identity: Callable[[], tuple[str, str] | None] | None = None,
     ) -> None:
         self._path = path
         self._clock = clock
         # Who is calling: "stdio" or "bearer:<first 8 chars of the token hash>" (never the token).
         self.client = client
+        # Per-call caller (oauth mode): returns ("oauth:<sub>", client_id) or None. Asked at write
+        # time, inside the tool call, because one server process serves many callers.
+        self._identity = identity
         self._lock = threading.Lock()
+
+    def caller(self) -> tuple[str, str] | None:
+        return self._identity() if self._identity is not None else None
 
     def now_iso(self) -> str:
         return self._clock().astimezone(UTC).isoformat()
@@ -99,16 +109,18 @@ def audited(tool_name: str, audit_log: AuditLog) -> Callable[[Callable[..., Any]
             code: str | None = None
             if exc is not None:
                 code = exc.code if isinstance(exc, CaseError) else "INTERNAL"
+            who = audit_log.caller()
             audit_log.write(
                 {
                     "ts": audit_log.now_iso(),
                     "tool": tool_name,
-                    "client": audit_log.client,
+                    "client": who[0] if who else audit_log.client,
                     "args": sanitise_args(bound_args),
                     "outcome": "error" if exc is not None else "ok",
                     "duration_ms": round((time.perf_counter() - start) * 1000),
                     "result_count": None if exc is not None else _result_count(result),
                     "error_code": code,
+                    **({"client_id": who[1]} if who else {}),  # only in oauth mode
                 }
             )
 
