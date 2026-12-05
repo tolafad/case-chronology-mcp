@@ -1,0 +1,24 @@
+{
+  "name": "case-chronology-ts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript implementation of the search_documents tool (parity-checked against the Python server)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

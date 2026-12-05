@@ -16,3 +16,4 @@ output/
 *.zip
 evidence/*-no-skill.pdf
 ~$*
+node_modules/

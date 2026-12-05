@@ -79,6 +79,8 @@ enforces the import rules. Details: [docs/architecture.md](docs/architecture.md)
 | `person_timeline` | `person` (1..100 chars; name or alias from the cast list) | `{person: {canonical_id, name}, entries, counts: {entries, knew, acted}, markdown}`: every entry naming that person with their role (`sender`, `actor`, `recipient`, `mentioned`), `knew` and `acted` flags; organisations and unknown names are `INVALID_INPUT` |
 | `export_chronology_docx` | `matter_name` (1..120 chars), `doc_ids` (optional list; default all) | `{path, entries, conflicts}`: writes one Word file to `CASE_OUTPUT_DIR` under a generated name. Returns `WRITE_DISABLED` and writes nothing unless `CASE_ALLOW_WRITE=true` |
 
+A TypeScript implementation of `search_documents` (`.txt`/`.md` only) lives in [`ts/`](ts/README.md); `scripts/parity_check.py` runs it against the Python search on 15 queries in CI (ADR-011).
+
 Resource `case://index`: JSON with every document summary and the cast list.
 Prompt `draft_chronology(matter_name, focus_person=None)` asks Claude to build the chronology with
 these tools. The skill [`skills/case-chronology/SKILL.md`](skills/case-chronology/SKILL.md) carries the
@@ -273,6 +275,7 @@ and [docs/adr/](docs/adr/).
 | [008](docs/adr/008-extraction-units.md) | 2026-12-03 | Extract from key: value record blocks and prose paragraphs; date label sets type; relative dates unresolved | Accepted |
 | [009](docs/adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport with a bearer token checked by hash (own ASGI middleware, SDK Host/Origin checks); the OAuth 2.1 path is documented, not built | Accepted |
 | [010](docs/adr/010-graph-connector.md) | 2026-12-04 | Read-only Microsoft Graph source: app-only, `Sites.Selected`, one folder, re-checked parent on every read, token only to the Graph host | Accepted |
+| [011](docs/adr/011-typescript-search-and-parity.md) | 2026-12-05 | Only `search_documents` in TypeScript (.txt/.md), ported line for line, with a 15-query parity script run in CI | Accepted |
 <!-- sync:decisions:end -->
 
 ## Limitations and next steps
@@ -299,9 +302,9 @@ Known limits, each stated rather than hidden:
   bearer token by hash. It gives no per-user identity, expiry or scopes, and it has no TLS of its
   own: use a loopback address or a TLS-terminating proxy. OAuth 2.1 with an identity provider such
   as Microsoft Entra ID is described in ADR-009 and not built.
-
-Next steps: OAuth for the HTTP transport, a live-tenant run of the Microsoft Graph connector,
-and a TypeScript version of one tool (Ticket 15, not started). An Asset-Tracing MCP Server
+Next steps: OAuth for the HTTP transport, a live-tenant run of the Microsoft Graph connector, and
+PDF support plus the other tools in the TypeScript version. An Asset-Tracing MCP Server is a
+natural follow-on project.
 is a natural follow-on project.
 
 ## Project status
@@ -323,8 +326,7 @@ is a natural follow-on project.
 | 12 | README, RUNBOOK, SECURITY, docs checks | Done |
 | 13 | Optional HTTP transport with bearer-token auth (OAuth path in ADR-009) | Done |
 | 14 | Read-only Microsoft Graph document source (SharePoint/OneDrive), ADR-010 | Done (mocked Graph; no live-tenant run) |
-| 14 | Microsoft Graph (OneDrive/SharePoint) connector | Not started |
-| 15 | TypeScript version of one tool | Not started |
+| 15 | TypeScript `search_documents` in `ts/` with a 15-query parity check in CI (ADR-011) | Done |
 
 ## Project layout and how it was built
 

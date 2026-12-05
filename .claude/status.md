@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-03._
+_Last updated: 2026-12-05._
 
 ## Done
 - Ticket 01: project scaffold (config, errors, models, empty FastMCP server, CI Ubuntu + Windows).
@@ -42,10 +42,12 @@ _Last updated: 2026-12-03._
   CASE_TRANSPORT/HTTP_HOST/HTTP_PORT/AUTH_TOKEN_SHA256/ALLOWED_ORIGINS/ALLOWED_HOSTS, audit `client` field,
   scripts/make_token.py, ADR-009 with the OAuth path, RUNBOOK section 6). Pushed.
 - Ticket 14: read-only Microsoft Graph source (infra/graph_source.py, infra/document_loader.py shared parsing,
-  CASE_SOURCE + CASE_GRAPH_*, msal + httpx, ADR-010, RUNBOOK section 6a). Mocked Graph only; committed locally, not pushed.
+  CASE_SOURCE + CASE_GRAPH_*, msal + httpx, ADR-010, RUNBOOK section 6a). Mocked Graph only. Pushed.
+- Ticket 15: TypeScript search_documents in ts/ (zod, MCP SDK, vitest), scripts/parity_check.py (15 queries,
+  Python vs TS), CI job "typescript", ADR-011, ts/README.md. Committed locally; not pushed.
 
 ## Next
-- Ticket 15 (TypeScript tool). Not started; start only when asked.
+- All 15 tickets done. Ideas only if asked: OAuth for HTTP, live Graph run, PDF and more tools in TS.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.

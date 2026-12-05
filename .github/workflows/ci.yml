@@ -21,3 +21,27 @@ jobs:
       - run: uv run python scripts/check_docs.py
       - run: uv run pip-audit
       - run: uv run bandit -r src -q
+  typescript:
+    # The TypeScript search_documents and its parity check against the Python implementation (ADR-011)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ts/package-lock.json
+      - run: npm ci
+        working-directory: ts
+      - run: npm run lint
+        working-directory: ts
+      - run: npm run build
+        working-directory: ts
+      - run: npm test
+        working-directory: ts
+      - run: npm audit --omit=dev
+        working-directory: ts
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync
+      - run: uv run python scripts/parity_check.py
