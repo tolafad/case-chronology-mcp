@@ -16,7 +16,7 @@ Out of scope: Claude Desktop over HTTP, the Microsoft Graph connector, the Workb
 
 ## Requirements
 - **Realm and client.** Any change to the Keycloak realm import (a client for Claude Code, redirect URIs limited to `http://127.0.0.1:<port>/…` or `http://localhost:<port>/…` callbacks, PKCE required) uses obvious test-only values; secrets come from env vars or are generated at set-up time, never committed. No wildcard redirect URIs. Scope `case.read` only by default.
-- **Connect.** Start Keycloak (`docker compose up keycloak`) and the server in HTTP mode bound to `127.0.0.1` with auth on (never `--insecure-no-auth` for this ticket). Add the server to Claude Code with `claude mcp add --transport http …` (exact flags as the installed version documents), authenticate through the browser flow, and confirm all seven tools are listed.
+- **Connect.** Start Keycloak (`docker compose up keycloak`) and the server in HTTP mode bound to `127.0.0.1` with auth on and `CASE_AUTH_MODE=oauth`. Add the server to Claude Code with `claude mcp add --transport http …` (exact flags as the installed version documents), authenticate through the browser flow, and confirm all seven tools are listed.
 - **Run the check.** In Claude Code, with the case-chronology skill/prompt as in `docs/setup-claude.md`, run: "Draft a chronology for Brightwater Holdings Ltd v Feld & Others". Check the same points as Ticket 08:
   - both conflicts are reported (T2 transfer date, T8 resignation date) with every version and its citation;
   - D07 is listed as undated;
