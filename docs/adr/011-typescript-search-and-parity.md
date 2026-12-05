@@ -22,7 +22,7 @@ zod schemas and the same safety rules; the risk of two implementations is that t
   the TypeScript CLI and the Python domain search over the sample case's `.txt`/`.md` files and
   compares the parsed JSON. Any difference fails CI with both answers printed. It also fails if
   nothing matched at all, so two empty answers cannot pass.
-- CI has a separate job (Node 20, `npm ci`, lint, build, vitest, `npm audit`, then the parity script).
+- CI has a separate job (Node 22, `npm ci`, lint, build, vitest, `npm audit`, then the parity script).
 
 ## Consequences
 - The TypeScript and Python search can only diverge for inputs the 15 queries do not cover; the list

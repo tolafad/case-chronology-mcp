@@ -19,7 +19,7 @@ PDF files (they are skipped), the other tools, the resource and prompt, HTTP tra
 export. Use the Python server for those.
 
 ## Run
-Needs Node 20+.
+Needs Node 22+ (vitest 5 requires it).
 
 ```bash
 cd ts
