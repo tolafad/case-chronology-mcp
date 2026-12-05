@@ -11,7 +11,7 @@ Roles: sender and recipient come from email/memo headers; actor and mentioned ar
 | 12 Feb 2024 | Agreement signed `#d0c362d876ac` | mentioned | [D03 L13] | OK |
 | 10 Mar 2024 | Email from Priya Raman to Marcus Feld, Helen Carver: Payment to Kestrel - instructions `#b4224d215849` | recipient | [D04 L4] | OK |
 | 14 Mar 2024 vs ≈ 21 Mar 2024 | Payment of GBP 2,400,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI); Payment of GBP 2,400,000.00 `#096bf47d6283` | mentioned | [D05 p1 L4] [D06 L45] | CONFLICT – needs lawyer review |
-| 20 Apr 2024 | Communication `#9e8daf343c95` | mentioned | [D11 L50] | OK |
+| 20 Apr 2024 | Email by Tomasz Wren `#9e8daf343c95` | mentioned | [D11 L50] | OK |
 | 30 Apr 2024 vs 7 May 2024 | Resignation `#39a954c8d06a` | actor | [D13 L24] [D14 L12] | CONFLICT – needs lawyer review |
 | 30 Apr 2024 | Board meeting `#b98a70ca01bd` | actor | [D13 L3] | OK |
 | 9 May 2024 | Filing received: Termination of appointment of director `#aa9869121acb` | actor | [D14 L7] | OK |

@@ -31,3 +31,11 @@ event from these documents has a date but no amount and no parties, so it can't 
 - A PDF page with no blank lines is handled because record detection is line-based.
 - The label vocabulary is small and English-only; unknown labels give OTHER. Documented as a limitation.
 - Adds `approximate: bool = False` to `EventDate` (a model change, not a tool-signature change).
+
+## Amendment (2026-12-05): first person in witness statements
+A document with a `Witness:` line naming someone in the cast gives "I" a referent. In prose, a
+dated sentence containing "I" adds that person to the event: as `actor` when "I" comes before the
+event keyword ("I sent him an email"), otherwise `mentioned`. A communication by the declarant is
+described as e.g. "Email by Tomasz Wren". Without a `Witness:` line, or with a name outside the
+cast, "I" is left unresolved: nobody is invented. Known limit: it is a word-order heuristic, so
+"I was told about the payment" also credits the declarant as the actor.

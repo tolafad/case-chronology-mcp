@@ -55,8 +55,7 @@ entries:
     source_doc_ids: [D08]
   - id: G8
     # "communication" is the event type word the tool uses; "email" is what a person would write.
-    # Either counts. The tool's D11 entry is generic and does not name Wren (parked defect), so it
-    # passes on Feld plus "communication": see docs/evaluation-report.md, Limitations.
+    # Either counts. The tool now says "Email by Tomasz Wren" for D11 (ADR-008, first-person rule).
     note: Wren's email to Feld, 20 April, no reply (T12)
     expected_status: OK
     dates: ["2024-04-20"]

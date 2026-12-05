@@ -123,10 +123,12 @@ def report(results: dict[str, Any]) -> str:
         "extractor and matcher were then tuned until every trap passed, so 100% here shows the "
         "behaviour has not regressed. It says little about accuracy on real documents, which "
         "need their own gold sets.",
-        "- **G8 passes on a loose keyword.** The pipeline's entry for Wren's 20 April email is "
-        'generic ("Communication") and does not name Wren. It matches through Feld plus the '
-        'keyword "communication", which the gold file accepts alongside "email". The entry '
-        "is correct on date and citation but weak on description and people.",
+        "- **First-person statements are only resolved with a `Witness:` line.** Wren's 20 April "
+        'email is "Email by Tomasz Wren" because D11 names the witness; a statement without '
+        'such a line, or naming someone outside the cast, gets a plain "Email" with no sender. '
+        'The rule is a word-order heuristic (the declarant is the actor when "I" comes before '
+        'the event word), so "I was told about the payment" would also credit the declarant. '
+        "Raman and Kestrel stay listed as mentioned because the same paragraph names them.",
         "- **D13 and D14 sit close to the matching threshold.** Their text similarity is 67 "
         "against a threshold of 60, so small wording changes could split the resignation "
         "conflict.",

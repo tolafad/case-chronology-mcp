@@ -77,6 +77,7 @@ Tool docstrings are read by the model: write them as instructions (what, when to
   notes) and prose paragraphs. A record's date *label* sets the event type (`Date of meeting` → MEETING,
   `Execution/Payment/Value date` → TRANSFER, email/memo `Date` and `Received` → COMMUNICATION). Prose
   type comes from a keyword lexicon with fixed priority. Actors and amount come from the whole block.
+  "I" in a witness statement is the person on its `Witness:` line (cast only; amendment to ADR-008).
   Only explicit dates create dated events; relative dates are `undated_mentions`. Identical
   (type, date, amount) events in one document are deduplicated. Text is normalised (markdown emphasis
   removed) before extraction; quotes and citation checks use the same normalised text.

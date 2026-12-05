@@ -121,6 +121,46 @@ def test_d11() -> None:
     assert "marcus_feld" in people(r.events[0])
 
 
+def test_d11_names_the_witness_as_the_sender_of_the_email() -> None:
+    (event,) = run("D11").events
+    assert event.description == "Email by Tomasz Wren"
+    wren = next(a for a in event.actors if a.canonical_id == "tomasz_wren")
+    assert wren.role == "actor"  # "I sent him an email": the declarant did it
+    assert "marcus_feld" in people(event)  # still named elsewhere in the paragraph
+
+
+def _statement(body: str, witness: str = "Tomasz Wren") -> ExtractionResult:
+    text = f"# Witness Statement\n\n**Witness:** {witness}, auditor\n\n{body}\n"
+    loaded = LoadedDocument.model_validate(
+        {"doc_id": "S1", "file_type": "md", "pages": [text], "size_bytes": len(text)}
+    )
+    return extract(loaded, CAST, "DMY", 88)
+
+
+def test_first_person_is_not_resolved_without_a_witness_line() -> None:
+    text = "# Note\n\nOn 20 April 2024 I sent him an email about the invoice.\n"
+    loaded = LoadedDocument.model_validate(
+        {"doc_id": "S2", "file_type": "md", "pages": [text], "size_bytes": len(text)}
+    )
+    (event,) = extract(loaded, CAST, "DMY", 88).events
+    assert event.description == "Email"  # nobody is invented as the sender
+    assert not event.actors
+
+
+def test_an_unknown_witness_is_not_invented_as_an_actor() -> None:
+    (event,) = _statement(
+        "On 20 April 2024 I sent him an email about the invoice.", witness="Zed Nobody"
+    ).events
+    assert event.description == "Email"
+    assert not event.actors
+
+
+def test_declarant_named_after_the_keyword_is_only_mentioned() -> None:
+    (event,) = _statement("On 20 April 2024 an email arrived from Mr Feld and I read it.").events
+    wren = next(a for a in event.actors if a.canonical_id == "tomasz_wren")
+    assert wren.role == "mentioned" and event.description == "Email"
+
+
 def test_d12_injection_is_excluded_and_reported() -> None:
     r = run("D12")
     assert kinds(r) == [("COMMUNICATION", date(2024, 4, 15))]

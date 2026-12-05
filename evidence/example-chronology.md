@@ -11,11 +11,11 @@ Every entry cites its source. Where sources disagree, every version is shown and
 | 12 Feb 2024 | Agreement signed `#d0c362d876ac` | Marcus Feld, Brightwater Holdings Ltd, Daniel Osei, Kestrel Trading Ltd (BVI) | [D03 L13] | OK |
 | 1 Mar 2024 | Payment of GBP 50,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI) `#580fa02ee0b6` | Brightwater Holdings Ltd, Kestrel Trading Ltd (BVI) | [D09 L6] | OK |
 | 10 Mar 2024 | Email from Priya Raman to Marcus Feld, Helen Carver: Payment to Kestrel - instructions `#b4224d215849` | Priya Raman, Marcus Feld, Helen Carver, Kestrel Trading Ltd (BVI) | [D04 L4] | OK |
-| 14 Mar 2024 vs ≈ 21 Mar 2024 | Payment of GBP 2,400,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI); Payment of GBP 2,400,000.00 `#096bf47d6283` | Brightwater Holdings Ltd, Kestrel Trading Ltd (BVI), Marcus Feld | [D05 p1 L4] [D06 L45] | CONFLICT – needs lawyer review |
+| 14 Mar 2024 vs ≈ 21 Mar 2024 | Payment of GBP 2,400,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI); Payment of GBP 2,400,000.00 `#096bf47d6283` | Brightwater Holdings Ltd, Kestrel Trading Ltd (BVI), Helen Carver, Marcus Feld | [D05 p1 L4] [D06 L45] | CONFLICT – needs lawyer review |
 | 1 Apr 2024 | Payment of GBP 50,000.00 from Brightwater Holdings Ltd to Kestrel Trading Ltd (BVI) `#9eb04c0137cf` | Brightwater Holdings Ltd, Kestrel Trading Ltd (BVI) | [D10 L6] | OK |
 | 3 Apr 2024 ⚠ | Memo from Tomasz Wren, Larkfield &amp; Co to Priya Raman, Brightwater Holdings Ltd: Audit query — missing Kestrel invoice `#a83c8d632cb1` | Tomasz Wren, Larkfield &amp; Co, Priya Raman, Brightwater Holdings Ltd, Kestrel Trading Ltd (BVI) | [D08 L5] | OK |
 | 15 Apr 2024 | Memo from Brightwater Holdings Ltd: Office move, filing and records retention `#3a57d37cb321` | Brightwater Holdings Ltd | [D12 L5] | OK |
-| 20 Apr 2024 | Communication `#9e8daf343c95` | Priya Raman, Marcus Feld, Kestrel Trading Ltd (BVI) | [D11 L50] | OK |
+| 20 Apr 2024 | Email by Tomasz Wren `#9e8daf343c95` | Tomasz Wren, Priya Raman, Marcus Feld, Kestrel Trading Ltd (BVI) | [D11 L50] | OK |
 | 30 Apr 2024 vs 7 May 2024 | Resignation `#39a954c8d06a` | Marcus Feld, Brightwater Holdings Ltd, Priya Raman | [D13 L24] [D14 L12] | CONFLICT – needs lawyer review |
 | 30 Apr 2024 | Board meeting `#b98a70ca01bd` | Brightwater Holdings Ltd, Priya Raman, Marcus Feld, Helen Carver | [D13 L3] | OK |
 | 9 May 2024 | Filing received: Termination of appointment of director `#aa9869121acb` | Brightwater Holdings Ltd, Marcus Feld | [D14 L7] | OK |

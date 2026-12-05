@@ -293,8 +293,8 @@ Known limits, each stated rather than hidden:
 - **No OCR.** Scanned PDFs without a text layer yield no text.
 - **Large matters.** `build_chronology` returns its result as text, which can outgrow the model's
   context on a big matter. A write mode that returns a file path is the planned answer.
-- **Extraction is rule-based.** The evaluation report lists two known weak spots: the 20 April
-  email (D11) gets a generic description, and the D13/D14 resignation match sits close to its
+- **Extraction is rule-based.** The evaluation report lists the known weak spot: the
+  D13/D14 resignation match sits close to its
   threshold ([docs/evaluation-report.md](docs/evaluation-report.md)). The sample case was written
   alongside the pipeline, so the 100% there is a regression guard, not an accuracy claim.
 

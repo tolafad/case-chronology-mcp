@@ -60,5 +60,4 @@ _Last updated: 2026-12-05._
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)
-- D11 L50 (Wren's 20 Apr email) extracts with a generic description and wrong people.
 - D13 vs D14 similarity margin is thin (67 vs threshold 60).

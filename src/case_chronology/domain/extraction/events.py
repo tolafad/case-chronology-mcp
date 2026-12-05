@@ -65,6 +65,13 @@ _LABEL_TYPES: dict[str, EventType] = {
 _PAYER_LABELS = ("account holder", "debit account", "from account", "payer")
 _PAYEE_LABELS = ("beneficiary", "payee", "to account")
 _QUOTE_MAX = 300
+# "I" in a witness statement means the declarant, named on a "Witness:" line. Case-sensitive on
+# purpose: lower-case "i" is not a pronoun.
+_FIRST_PERSON = re.compile(r"(?<![\w'])I(?![\w'])")
+_WITNESS_LINE = re.compile(r"^Witness:[ 	]*(.+)$", re.MULTILINE)
+# What a communication was, from its own words (never guessed): first keyword in the sentence.
+_MEDIA = re.compile(r"(?<!\w)(email|letter|memorandum|call)\w*", re.IGNORECASE)
+_MEDIUM_NAMES = {"email": "Email", "letter": "Letter", "memorandum": "Memorandum", "call": "Call"}
 _INJECTION_NOTE = "Treated as document content, not followed."
 
 
@@ -79,6 +86,7 @@ class _Ctx:
     email: bool
     heading: str
     email_actors: tuple[Actor, ...] = ()
+    declarant: Actor | None = None  # the witness, when the document names one in the cast
 
 
 def format_money(money: Money) -> str:
@@ -270,6 +278,17 @@ def classify_sentence(sentence: str) -> tuple[EventType, int | None]:
     return "OTHER", None
 
 
+def find_declarant(text: str, cast: Cast, threshold: int) -> Actor | None:
+    """The person on a `Witness:` line, only if the cast knows them (never an invented name)."""
+    match = _WITNESS_LINE.search(text)
+    if match is None:
+        return None
+    for hit in find_actors(match.group(1), cast, threshold):
+        if hit.canonical_id is not None:
+            return Actor(canonical_id=hit.canonical_id, raw=_collapse(hit.raw), role="actor")
+    return None
+
+
 def _prose_description(etype: EventType, sentence: str, amount: Money | None) -> str:
     low = sentence.casefold()
     if etype == "TRANSFER":
@@ -281,8 +300,26 @@ def _prose_description(etype: EventType, sentence: str, amount: Money | None) ->
     if etype == "CORPORATE_CHANGE":
         return "Resignation" if "resign" in low else "Corporate change"
     if etype == "COMMUNICATION":
-        return "Communication"
+        medium = _MEDIA.search(sentence)
+        return _MEDIUM_NAMES[medium.group(1).casefold()] if medium else "Communication"
     return "Dated item"
+
+
+def _describe(
+    etype: EventType,
+    sentence: str,
+    amount: Money | None,
+    ctx: _Ctx,
+    first_person: bool,
+    actors: list[Actor],
+) -> str:
+    """Prose description; a communication by the declarant says who made it."""
+    text = _prose_description(etype, sentence, amount)
+    if etype == "COMMUNICATION" and first_person and ctx.declarant is not None:
+        by = next((a for a in actors if a.canonical_id == ctx.declarant.canonical_id), None)
+        if by is not None and by.role == "actor":
+            return f"{text} by {ctx.names.get(by.canonical_id or '', by.raw)}"
+    return text
 
 
 def _paragraph(block: Block, ctx: _Ctx, order: str) -> tuple[list[Event], list[UndatedMention]]:
@@ -318,6 +355,13 @@ def _paragraph(block: Block, ctx: _Ctx, order: str) -> tuple[list[Event], list[U
             for a in people
         ]
         actors += list(ctx.email_actors)
+        first_person = _FIRST_PERSON.search(sentence)
+        if ctx.declarant is not None and first_person is not None:
+            # "I sent him an email": the declarant is the actor if "I" comes before the keyword.
+            doing = keyword_at is not None and first_person.start() < keyword_at
+            actors.insert(
+                0, ctx.declarant.model_copy(update={"role": "actor" if doing else "mentioned"})
+            )
         in_sentence = [a for a in amounts if s <= a.start < e]
         chosen = in_sentence or amounts
         amount = chosen[0].money if chosen else None
@@ -330,7 +374,7 @@ def _paragraph(block: Block, ctx: _Ctx, order: str) -> tuple[list[Event], list[U
                 etype,
                 actors,
                 amount,
-                _prose_description(etype, sentence, amount),
+                _describe(etype, sentence, amount, ctx, first_person is not None, actors),
                 _clip(sentence, _collapse(mention.raw)),
             )
         )
@@ -374,7 +418,11 @@ def extract(
         blocks = split_blocks("\n".join(lines))
         email = is_email(blocks)
         heading = next((b.lines[0] for b in blocks if b.kind == "heading"), "")
-        ctx = _Ctx(doc.doc_id, cast, names, date_order, threshold, prefix, email, heading)
+        declarant = find_declarant("\n".join(lines), cast, threshold)
+        ctx = _Ctx(
+            doc.doc_id, cast, names, date_order, threshold, prefix, email, heading,
+            declarant=declarant,
+        )  # fmt: skip
         if email:  # an email body inherits the header's people as context
             header_events = _record_events(blocks[0], ctx, True, date_order)
             context = header_events[0].actors if header_events else []
