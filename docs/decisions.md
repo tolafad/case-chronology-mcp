@@ -15,5 +15,6 @@ One line per decision; detail in `docs/adr/`. Newest last.
 | [009](adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport: bearer token checked by hash (default), or OAuth 2.1 resource-server mode (`CASE_AUTH_MODE`, amended 2026-12-05); SDK Host/Origin checks; no unauthenticated mode | Accepted, OAuth implemented |
 | [010](adr/010-graph-connector.md) | 2026-12-04 | Read-only Microsoft Graph source: app-only, `Sites.Selected`, one folder, re-checked parent on every read, token only to the Graph host | Accepted |
 | [011](adr/011-typescript-search-and-parity.md) | 2026-12-05 | Only `search_documents` in TypeScript (.txt/.md), ported line for line, with a 15-query parity script run in CI | Accepted |
+| [012](adr/012-workbench-backend-as-mcp-client.md) | 2026-12-07 | The Workbench backend is an MCP client over stdio, reusing the server Claude Desktop uses; search terms and names go in POST bodies | Accepted |
 
 ADR-002 and ADR-004 were amended on 2026-12-03 (window sensitivity note; injection detector).

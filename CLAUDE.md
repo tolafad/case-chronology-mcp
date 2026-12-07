@@ -37,12 +37,14 @@ Dependency rule (enforced by `tests/test_architecture.py`):
   `config`, `os`, `pathlib` file I/O, `open()`.
 - `infra/` may import `domain/` and `config`. Never `mcp` or `server`.
 - Only `server.py` imports `mcp`. It wires config → infra → domain.
+- `workbench/` (local web API, ADR-012) is a separate package: an MCP *client*. It and
+  `case_chronology` never import each other.
 
 ## Commands
 ```bash
 uv sync
 uv run pytest -q
-uv run pytest --cov=case_chronology --cov-report=term-missing
+uv run pytest --cov=case_chronology --cov=workbench --cov-report=term-missing
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src
 uv run pip-audit && uv run bandit -r src -q

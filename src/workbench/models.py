@@ -1,0 +1,76 @@
+"""Request and response models. The responses mirror the MCP tool outputs.
+
+Defined here rather than imported from case_chronology: the workbench knows the server only
+through MCP (ADR-012).
+"""
+
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    q: Annotated[str, Field(min_length=1, max_length=200)]
+
+
+class PersonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, Field(min_length=1, max_length=100)]
+
+
+class Health(BaseModel):
+    status: str
+    tools: list[str]
+
+
+class DocumentSummary(BaseModel):
+    doc_id: str
+    title: str
+    doc_type: str
+    doc_date: str | None
+    date_source: str | None
+    pages: int | None
+
+
+class DocumentList(BaseModel):
+    documents: list[DocumentSummary]
+
+
+class DocumentPage(BaseModel):
+    doc_id: str
+    page: int
+    total_pages: int
+    text: str
+
+
+class SearchHit(BaseModel):
+    doc_id: str
+    snippet: str
+    line: str
+
+
+class SearchResults(BaseModel):
+    results: list[SearchHit]
+    total_matches: int
+    truncated: bool
+
+
+class Events(BaseModel):
+    doc_id: str
+    events: list[dict[str, Any]]
+    undated_mentions: list[Any]
+    warnings: list[Any]
+
+
+class Chronology(BaseModel):
+    stats: dict[str, Any]
+    markdown: str
+    csv: str
+
+
+class PersonTimeline(BaseModel):
+    person: dict[str, Any]
+    entries: list[dict[str, Any]]
+    counts: dict[str, int]
+    markdown: str

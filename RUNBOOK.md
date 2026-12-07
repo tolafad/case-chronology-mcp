@@ -286,6 +286,14 @@ Stop with Ctrl+C, and `docker compose down` for Keycloak.
   Keycloak the audience mapper in the `case.read` and `case.export` client scopes must name the
   exact `CASE_AUTH_AUDIENCE`.
 
+## 6c. The Workbench backend (local web API)
+
+Set `CASE_ROOT` and `CASE_AUDIT_LOG` (both absolute), then `uv run python -m workbench`. It listens
+on `127.0.0.1:8000` (`CASE_WORKBENCH_PORT` changes the port) and starts its own copy of the server.
+Stop it with Ctrl+C. It has no login: never expose it beyond this computer. Check it with
+`curl http://127.0.0.1:8000/health`. A `503` means the server child is gone: restart the workbench.
+The endpoint list is in the README.
+
 ## 7. Common errors
 
 | What the user sees | Cause | Fix |

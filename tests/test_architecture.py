@@ -142,3 +142,13 @@ def test_checker_catches_violations(source: str, rel: str, expected: str) -> Non
 )
 def test_checker_allows_legal_imports(source: str, rel: str) -> None:
     assert check(source, Path(rel)) == []
+
+
+def test_workbench_and_server_package_never_import_each_other() -> None:
+    """ADR-012: the workbench reaches case_chronology only through MCP."""
+    src = SRC.parent
+    for package, forbidden in (("workbench", PACKAGE), (PACKAGE, "workbench")):
+        for path in (src / package).rglob("*.py"):
+            rel = path.relative_to(src / package)
+            for line, module in imported_modules(path.read_text("utf-8"), rel):
+                assert not _matches(module, forbidden), f"{package}/{rel}:{line} imports {module}"

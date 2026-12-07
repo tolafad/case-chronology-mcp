@@ -250,6 +250,43 @@ survived) but Claude dropped the injection warning from its answer and added its
 The skill run also added "Observation" lines that weighed bank record against witness memory;
 `SKILL.md` was tightened afterwards so observations state facts about a source only.
 
+## Workbench backend
+
+A local REST API over the same MCP server that Claude Desktop uses (the web page comes in a later
+ticket). It is an MCP client, so documents are reached through one path guard, one set of rules and
+one audit log ([ADR-012](docs/adr/012-workbench-backend-as-mcp-client.md)).
+
+```
+page (later) -> FastAPI (src/workbench) -> MCP client session -> stdio -> case_chronology.server
+```
+
+```powershell
+$env:CASE_ROOT = "$PWD\sample_case"        # absolute path, required
+$env:CASE_AUDIT_LOG = "$PWD\logs\audit.jsonl"  # absolute path, required
+uv run python -m workbench                  # or: uv run uvicorn workbench.app:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CASE_ROOT` | none | Required, absolute: the case folder |
+| `CASE_AUDIT_LOG` | none | Required, absolute: the audit log |
+| `CASE_WORKBENCH_HOST` | `127.0.0.1` | `127.0.0.1` or `localhost` only (used by `python -m workbench`) |
+| `CASE_WORKBENCH_PORT` | `8000` | Port (used by `python -m workbench`) |
+
+| Endpoint | Tool |
+|---|---|
+| `GET /health` | lists the server's tools; `503` if the session is down |
+| `GET /documents` | `list_documents` |
+| `GET /documents/{doc_id}?page=1` | `read_document` |
+| `GET /documents/{doc_id}/events` | `extract_events` |
+| `POST /search` with `{"q": "..."}` | `search_documents` |
+| `POST /chronology` | `build_chronology` |
+| `POST /people/timeline` with `{"name": "..."}` | `person_timeline` |
+
+There is **no login**: it is for one person on their own computer. Do not expose it to a network.
+Errors: `422` invalid input, `404` unknown document, `400` other refused input, `415` a body that is
+not JSON, `502` the server failed, `503` the server is unreachable (restart the workbench).
+
 ## Security
 
 Threat model, the control for each threat and the test that proves it: [SECURITY.md](SECURITY.md).
@@ -279,6 +316,7 @@ and [docs/adr/](docs/adr/).
 | [009](docs/adr/009-http-transport-and-auth.md) | 2026-12-04 | Optional streamable HTTP transport: bearer token checked by hash (default), or OAuth 2.1 resource-server mode (`CASE_AUTH_MODE`, amended 2026-12-05); SDK Host/Origin checks; no unauthenticated mode | Accepted, OAuth implemented |
 | [010](docs/adr/010-graph-connector.md) | 2026-12-04 | Read-only Microsoft Graph source: app-only, `Sites.Selected`, one folder, re-checked parent on every read, token only to the Graph host | Accepted |
 | [011](docs/adr/011-typescript-search-and-parity.md) | 2026-12-05 | Only `search_documents` in TypeScript (.txt/.md), ported line for line, with a 15-query parity script run in CI | Accepted |
+| [012](docs/adr/012-workbench-backend-as-mcp-client.md) | 2026-12-07 | The Workbench backend is an MCP client over stdio, reusing the server Claude Desktop uses; search terms and names go in POST bodies | Accepted |
 <!-- sync:decisions:end -->
 
 ## Limitations and next steps
@@ -330,7 +368,8 @@ is a natural follow-on project.
 | 13 | Optional HTTP transport with bearer-token auth (OAuth path in ADR-009) | Done |
 | 14 | Read-only Microsoft Graph document source (SharePoint/OneDrive), ADR-010 | Done (mocked Graph; no live-tenant run) |
 | 15 | TypeScript `search_documents` in `ts/` with a 15-query parity check in CI (ADR-011) | Done |
-| 16 | OAuth 2.1 resource-server mode beside the bearer token (`CASE_AUTH_MODE`, ADR-009) | Done (tested with stubbed keys; real Keycloak run is a manual check) |
+| 16 | OAuth 2.1 resource-server mode beside the bearer token (`CASE_AUTH_MODE`, ADR-009) | Done (checked against a local Keycloak) |
+| 17 | Workbench backend: FastAPI as an MCP client of the server (ADR-012) | Done |
 
 ## Project layout and how it was built
 

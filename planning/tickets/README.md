@@ -27,7 +27,7 @@ file before it is run.
 | 14 | Microsoft Graph (OneDrive/SharePoint) connector | Done | 03, 04 | [14-graph-connector.md](14-graph-connector.md) |
 | 15 | TypeScript version of `search_documents` | Done | 04 | [15-typescript-tool.md](15-typescript-tool.md) |
 | 16 | OAuth 2.1 on the HTTP transport (resource server, Keycloak for local tests) | Planned | 13 | [16-oauth-http-transport.md](16-oauth-http-transport.md) |
-| 17 | Workbench backend (FastAPI + MCP client over stdio) | Planned | 08 | [17-workbench-backend.md](17-workbench-backend.md) |
+| 17 | Workbench backend (FastAPI + MCP client over stdio) | Done | 08 | [17-workbench-backend.md](17-workbench-backend.md) |
 | 18 | Workbench page skeleton | Planned | 17 | [18-workbench-page-skeleton.md](18-workbench-page-skeleton.md) |
 | 19 | Conflicts and citations UI | Planned | 18 | [19-conflicts-citations-ui.md](19-conflicts-citations-ui.md) |
 | 20 | Ask Claude panel (tool-use loop, SSE) | Planned | 17 | [20-ask-claude-panel.md](20-ask-claude-panel.md) |

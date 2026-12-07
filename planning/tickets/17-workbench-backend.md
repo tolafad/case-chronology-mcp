@@ -21,10 +21,10 @@ A FastAPI app that starts ONE MCP client session to our server over stdio at sta
 - GET  /health → {"status": "ok", "tools": [names from list_tools]}. Returns 503 if the MCP session isn't up.
 - GET  /documents → list_documents
 - GET  /documents/{doc_id}?page=1 → read_document
-- GET  /search?q=... → search_documents
+- POST /search with body {"q": ...} → search_documents (changed from GET: terms stay out of URLs, ADR-012)
 - GET  /documents/{doc_id}/events → extract_events
 - POST /chronology → build_chronology (POST because it is the expensive call; no request body)
-- GET  /people/{name}/timeline → person_timeline
+- POST /people/timeline with body {"name": ...} → person_timeline (changed from GET, ADR-012)
 
 ## Validation and errors
 - doc_id must match ^[A-Za-z0-9_-]{1,64}$, page must be >= 1, q must be 1–200 chars, name must be 1–100 chars. Return 422 otherwise, before any MCP call.
@@ -41,10 +41,10 @@ A FastAPI app that starts ONE MCP client session to our server over stdio at sta
 - tests/workbench/test_api_integration.py: use `with TestClient(app) as client:` so the lifespan runs and the REAL server starts against sample_case/. Assert:
   - /health lists all 7 tools
   - /documents returns every sample document
-  - /documents/D05 returns text with page 1 of n
-  - /search?q=Kestrel returns at least one hit with a doc id
+  - /documents/D05_bank_transfer_note returns text with page 1 of n
+  - POST /search for Kestrel returns at least one hit with a doc id
   - POST /chronology output contains both conflicts (D05 vs D06, D13 vs D14), lists D07 as undated, and flags D08's date as ambiguous
-  - /documents/D07/events shows no dated events
+  - /documents/D07_email_osei_undated/events shows no dated events
 - tests/workbench/test_api_errors.py: use a fake ChronologyClient injected via a FastAPI dependency override. Cover 422s for bad id/page/q, 404 for an unknown id, 503 when the client raises a connection error, and that a tool error message is passed through.
 - All existing tests must still pass.
 

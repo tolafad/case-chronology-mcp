@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-12-05._
+_Last updated: 2026-12-07._
 
 ## Done
 - Ticket 01: project scaffold (config, errors, models, empty FastMCP server, CI Ubuntu + Windows).
@@ -48,8 +48,10 @@ _Last updated: 2026-12-05._
 
 - Ticket 16: OAuth 2.1 resource-server mode beside bearer (CASE_AUTH_MODE, infra/oauth.py, OAuthScopeGuard, audit oauth:<sub> + client_id, Keycloak compose + realm, scripts/oauth_smoke.py, ADR-009 amendment, RUNBOOK 6b). Pushed. Manual Keycloak check done 2026-12-06 (evidence/ticket-16-401.txt, -authorised.txt, -403.txt).
 
+- Ticket 17: Workbench backend (src/workbench, FastAPI as an MCP client; POST /search and /people/timeline; ADR-012; scripts/workbench_evidence.py). Committed locally; not pushed.
+
 ## Next
-- Tickets 01-16 built (16 not pushed). Specs for 17-25 are in planning/tickets/: 17-22 Workbench, 23 Claude Code over HTTP, 24 live Graph run, 25 TS PDFs. Start only when asked.
+- Tickets 01-17 built (17 not pushed). Decide before Ticket 18: parse the CSV for rows, or add structured output to build_chronology. Specs for 18-25 are in planning/tickets/. Start only when asked.
 
 ## Waiting on Tola
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
@@ -57,7 +59,7 @@ _Last updated: 2026-12-05._
 - Check the Mermaid diagram renders on GitHub (not checked locally).
 - Optional: try the HTTP mode with Claude Code (RUNBOOK section 6); only a local smoke test with curl-style requests was run.
 - Fill the TODO escalation contacts in RUNBOOK.md; enable private vulnerability reporting in the repo settings (SECURITY.md points at it).
-- This machine: the venv python.exe launcher is blocked by Application Control (uv run fails); checks were run with the base interpreter.
+- This machine: plain `uv sync` is blocked by Application Control when it builds the project. Use `uv sync --no-install-project`, `uv pip install hatchling editables`, `uv pip install --no-build-isolation --no-deps -e .`, then `uv run --no-sync`.
 - Optional: live Microsoft 365 developer-tenant run of Ticket 14 (RUNBOOK 6a); save redacted output to evidence/graph-run.txt.
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 

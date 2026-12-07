@@ -1,0 +1,14 @@
+GET /health
+HTTP 200
+{
+  "status": "ok",
+  "tools": [
+    "list_documents",
+    "read_document",
+    "search_documents",
+    "extract_events",
+    "build_chronology",
+    "person_timeline",
+    "export_chronology_docx"
+  ]
+}
