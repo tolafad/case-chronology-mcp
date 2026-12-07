@@ -1,0 +1,15 @@
+body { margin: 0; font-family: system-ui, sans-serif; color: #111; background: #fff; line-height: 1.4; }
+header h1, main { padding: 0 1rem; }
+.banner {
+  position: sticky; top: 0; margin: 0; padding: 0.6rem 1rem; z-index: 1;
+  background: #ffe9a8; color: #111; border-bottom: 3px solid #111;
+}
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #666; padding: 0.4rem 0.5rem; text-align: left; vertical-align: top; }
+th { background: #eee; }
+.version + .version { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #666; }
+.quote { display: block; color: #333; font-size: 0.9em; }
+.flag { display: block; font-weight: bold; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; padding: 0.6rem; }
+button { font: inherit; padding: 0.4rem 1rem; }
+button:focus-visible, a:focus-visible { outline: 3px solid #0050b3; outline-offset: 2px; }

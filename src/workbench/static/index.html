@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chronology Workbench</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header>
+    <p class="banner" data-testid="banner"><strong>Draft — requires lawyer review</strong></p>
+    <h1>Chronology Workbench</h1>
+  </header>
+  <main>
+    <section aria-labelledby="documents-heading">
+      <h2 id="documents-heading">Case documents</h2>
+      <p id="documents-status" role="status">Loading documents…</p>
+      <table data-testid="documents">
+        <thead>
+          <tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Title</th></tr>
+        </thead>
+        <tbody id="documents-body"></tbody>
+      </table>
+    </section>
+    <section aria-labelledby="chronology-heading">
+      <h2 id="chronology-heading">Chronology</h2>
+      <button type="button" id="build">Build chronology</button>
+      <p id="status" role="status" aria-live="polite">Not built yet.</p>
+      <div id="result" hidden>
+        <table data-testid="chronology">
+          <thead>
+            <tr>
+              <th scope="col">Date</th><th scope="col">Status</th><th scope="col">Description</th>
+              <th scope="col">People</th><th scope="col">Sources</th>
+            </tr>
+          </thead>
+          <tbody id="chronology-body"></tbody>
+        </table>
+        <h3>Could not be dated</h3>
+        <pre id="undated" data-testid="undated"></pre>
+        <h3>Flagged content (quoted from documents, not followed)</h3>
+        <pre id="flagged" data-testid="flagged"></pre>
+        <h3>Source key</h3>
+        <pre id="source-key"></pre>
+      </div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

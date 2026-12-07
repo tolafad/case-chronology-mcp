@@ -292,7 +292,10 @@ Set `CASE_ROOT` and `CASE_AUDIT_LOG` (both absolute), then `uv run python -m wor
 on `127.0.0.1:8000` (`CASE_WORKBENCH_PORT` changes the port) and starts its own copy of the server.
 Stop it with Ctrl+C. It has no login: never expose it beyond this computer. Check it with
 `curl http://127.0.0.1:8000/health`. A `503` means the server child is gone: restart the workbench.
-The endpoint list is in the README.
+Open `http://127.0.0.1:8000/` for the page. The endpoint list is in the README.
+If start-up fails with `[winerror 10048]`, port 8000 is already in use, often by an earlier
+workbench still running: stop it (Ctrl+C in its window) or set `CASE_WORKBENCH_PORT`. If you do not,
+the browser keeps talking to the old one.
 
 ## 7. Common errors
 

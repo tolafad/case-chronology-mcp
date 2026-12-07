@@ -5,14 +5,17 @@ route template, not the path (ADR-012).
 """
 
 import logging
+import mimetypes
 import sys
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path as FilePath
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -24,9 +27,27 @@ from workbench.mcp_client import (
     ToolError,
     server_parameters,
 )
+from workbench.rows import OutputFormatError, build_rows
 
 request_log = logging.getLogger("workbench.requests")
 _STATUS_BY_CODE = {"DOC_NOT_FOUND": 404, "INVALID_INPUT": 400, "FILE_TOO_LARGE": 400}
+
+STATIC_DIR = FilePath(__file__).parent / "static"
+# Same-origin only, no inline script or style (ADR-013).
+SECURITY_HEADERS = {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+        "img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+
+# Windows takes these from the registry, which can be wrong; with nosniff the browser would then
+# refuse to run the script.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 DocIdPath = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 
@@ -92,12 +113,13 @@ def create_app() -> FastAPI:
             # Not re-raised: a traceback (e.g. a validation error) could quote document text.
             request_log.error("unhandled %s", type(exc).__name__)
             response = JSONResponse({"detail": "internal error"}, status_code=500)
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.update(SECURITY_HEADERS)
         route = request.scope.get("route")
+        is_static = request.url.path.startswith("/static/") and response.status_code < 400
         request_log.info(
             "%s %s %d %.0fms",
             request.method,
-            getattr(route, "path", "<unmatched>"),
+            getattr(route, "path", "/static" if is_static else "<unmatched>"),
             response.status_code,
             (time.perf_counter() - started) * 1000,
         )
@@ -114,17 +136,25 @@ def create_app() -> FastAPI:
     async def unavailable(_: Request, __: SessionUnavailableError) -> JSONResponse:
         return JSONResponse({"detail": "case server unavailable"}, status_code=503)
 
+    @app.exception_handler(OutputFormatError)
     @app.exception_handler(ValidationError)
-    async def bad_tool_output(_: Request, __: ValidationError) -> JSONResponse:
+    async def bad_tool_output(_: Request, __: Exception) -> JSONResponse:
         request_log.error("tool output did not match the response model")
         return JSONResponse({"detail": "unexpected answer from the case server"}, status_code=502)
 
     _add_routes(app)
+    # Serves files under STATIC_DIR only; StaticFiles refuses paths that climb out of it.
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
 
 
 def _add_routes(app: FastAPI) -> None:
     json_only = [Depends(require_json)]
+
+    # HEAD too, so `curl -I` can show the headers.
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+    async def page() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
 
     @app.get("/health")
     async def health(client: Client) -> models.Health:
@@ -154,6 +184,10 @@ def _add_routes(app: FastAPI) -> None:
     @app.post("/chronology")
     async def chronology(client: Client) -> models.Chronology:
         return models.Chronology.model_validate(await client.call("build_chronology", {}))
+
+    @app.post("/chronology/rows")
+    async def chronology_rows(client: Client) -> models.ChronologyRows:
+        return build_rows(await client.call("build_chronology", {}))
 
     @app.post("/people/timeline", dependencies=json_only)
     async def timeline(client: Client, body: models.PersonRequest) -> models.PersonTimeline:

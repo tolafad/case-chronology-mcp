@@ -74,3 +74,40 @@ class PersonTimeline(BaseModel):
     entries: list[dict[str, Any]]
     counts: dict[str, int]
     markdown: str
+
+
+class Source(BaseModel):
+    doc_id: str
+    location: str
+    quote: str
+
+
+class Version(BaseModel):
+    date: str | None
+    date_raw: str
+    precision: str
+    approximate: bool
+    ambiguous: bool
+    event_type: str
+    description: str
+    people: list[str]
+    amount_minor: int | None
+    currency: str | None
+    source: Source
+
+
+class Entry(BaseModel):
+    entry_id: str
+    status: str
+    conflict_fields: list[str]
+    related_entry_ids: list[str]
+    notes: str
+    versions: list[Version]
+
+
+class ChronologyRows(BaseModel):
+    stats: dict[str, Any]
+    entries: list[Entry]
+    undated_text: str
+    flagged_text: str
+    source_key: str

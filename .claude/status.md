@@ -48,12 +48,16 @@ _Last updated: 2026-12-07._
 
 - Ticket 16: OAuth 2.1 resource-server mode beside bearer (CASE_AUTH_MODE, infra/oauth.py, OAuthScopeGuard, audit oauth:<sub> + client_id, Keycloak compose + realm, scripts/oauth_smoke.py, ADR-009 amendment, RUNBOOK 6b). Pushed. Manual Keycloak check done 2026-12-06 (evidence/ticket-16-401.txt, -authorised.txt, -403.txt).
 
-- Ticket 17: Workbench backend (src/workbench, FastAPI as an MCP client; POST /search and /people/timeline; ADR-012; scripts/workbench_evidence.py). Committed locally; not pushed.
+- Ticket 17: Workbench backend (src/workbench, FastAPI as an MCP client; POST /search and /people/timeline; ADR-012; scripts/workbench_evidence.py). Pushed.
+
+- Ticket 18: Workbench page (static/, rows.py, POST /chronology/rows, security headers, ADR-013, scripts/workbench_headers.py). Committed locally; not pushed.
 
 ## Next
-- Tickets 01-17 built (17 not pushed). Decide before Ticket 18: parse the CSV for rows, or add structured output to build_chronology. Specs for 18-25 are in planning/tickets/. Start only when asked.
+- Tickets 01-18 built (18 not pushed). Specs for 19-25 are in planning/tickets/. Start only when asked. Possible future enhancement: structured output from build_chronology (ADR-012).
 
 ## Waiting on Tola
+
+- Ticket 18 manual check: open http://127.0.0.1:8000/, press Build chronology, save evidence/ticket-18-page.png.
 - Manual check: run the MCP Inspector (needs Node.js) and save evidence/ticket-04-inspector.png.
 
 - Check the Mermaid diagram renders on GitHub (not checked locally).

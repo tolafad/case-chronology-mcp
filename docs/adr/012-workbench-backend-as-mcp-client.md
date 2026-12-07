@@ -34,7 +34,14 @@ The backend (`src/workbench/`) is an **MCP client**. At startup it launches
 
 ## Consequences
 - A process and a JSON round trip per call; negligible for one local user.
-- Tools return what Claude needs. `build_chronology` gives Markdown and CSV only, so a later UI must
-  parse the CSV or the tool contract must be extended (open; decide before Ticket 18).
+- Tools return what Claude needs. `build_chronology` gives Markdown and CSV only. **Decided
+  2026-12-07: the Workbench parses the CSV**, so the server and its tool contract stay unchanged.
 - `uvicorn ... --host 0.0.0.0` bypasses the host setting. The `Host` check still applies, but a
   caller can forge that header: do not do it. A shared deployment needs authentication and TLS.
+
+## Possible future enhancement: structured chronology output
+`build_chronology` could also return structured `entries` and `warnings` (opt-in, for example
+`format="json"`, so Claude is not sent more text by default). The Workbench would then drop its CSV
+parsing and no longer have to undo the spreadsheet formula guard, split `;`-joined fields, or call
+`extract_events` per document for flagged content. It changes the tool contract, so it needs an
+explicit decision. Not scheduled.
