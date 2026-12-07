@@ -68,6 +68,7 @@ _Last updated: 2026-12-07._
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)
+- Ticket 18: the page has no favicon, so every load logs one 404 (and a console error). Fix before a Ticket 22 test that expects a clean console.
 - Ticket 17: the Workbench's server child runs over stdio, so its audit lines say client "stdio", like Claude Desktop's. Use a separate CASE_AUDIT_LOG for the Workbench.
 - Ticket 17: POST /chronology takes no body, so another site can trigger it (not read it). Any state-changing endpoint (T21 export) must require JSON or a custom header.
 - Ticket 16: 401 and 403 refusals in oauth mode are not audit-logged (rejected before @audited runs). Proposed follow-up: log outcome denied from OAuthScopeGuard.
