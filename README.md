@@ -262,7 +262,7 @@ page (later) -> FastAPI (src/workbench) -> MCP client session -> stdio -> case_c
 
 ```powershell
 $env:CASE_ROOT = "$PWD\sample_case"        # absolute path, required
-$env:CASE_AUDIT_LOG = "$PWD\logs\audit.jsonl"  # absolute path, required
+$env:CASE_AUDIT_LOG = "$PWD\logs\audit-workbench.jsonl"  # absolute, required; not Desktop's log
 uv run python -m workbench                  # or: uv run uvicorn workbench.app:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
@@ -294,7 +294,7 @@ In short: tools take document ids, never paths, and resolve them through a start
 path guard; symlinks, hidden files and oversized files are refused; the server is read-only unless
 write mode is switched on; every call is audit-logged and the log never holds document text; the
 client never sees a path or a stack trace; CSV output is guarded against spreadsheet formulas;
-prompt injection is mitigated, not solved; the optional HTTP transport refuses every request without either a bearer token or, in OAuth mode, a valid access token (signature, issuer, audience, expiry and scope are checked; scopes `case.read` and `case.export`; the audit log records the caller's `sub` and client id, never the token). Dependencies are pinned in `uv.lock` and checked by
+prompt injection is mitigated, not solved; the MCP server's optional HTTP transport refuses every request without either a bearer token or, in OAuth mode, a valid access token (signature, issuer, audience, expiry and scope are checked; scopes `case.read` and `case.export`; the audit log records the caller's `sub` and client id, never the token). The separate Workbench web API has **no login**: it is limited to this computer and one user (see SECURITY.md). Dependencies are pinned in `uv.lock` and checked by
 `pip-audit` and `bandit` in CI. To report a vulnerability, see SECURITY.md.
 
 ## Decisions

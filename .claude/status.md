@@ -64,6 +64,8 @@ _Last updated: 2026-12-07._
 - Optional: Inspector screenshot evidence/ticket-04-inspector.png.
 
 ## Known gaps (listed in docs/evaluation-report.md, not fixed)
+- Ticket 17: the Workbench's server child runs over stdio, so its audit lines say client "stdio", like Claude Desktop's. Use a separate CASE_AUDIT_LOG for the Workbench.
+- Ticket 17: POST /chronology takes no body, so another site can trigger it (not read it). Any state-changing endpoint (T21 export) must require JSON or a custom header.
 - Ticket 16: 401 and 403 refusals in oauth mode are not audit-logged (rejected before @audited runs). Proposed follow-up: log outcome denied from OAuthScopeGuard.
 - Ticket 16 evidence/ticket-16-authorised.txt shows an en dash as "ù" (PowerShell redirect encoding).
 - D13 vs D14 similarity margin is thin (67 vs threshold 60).
